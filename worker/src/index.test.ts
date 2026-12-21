@@ -103,6 +103,8 @@ function createEnv(overrides: Partial<Env> = {}): Env {
     MEDIUM_USERNAME: 'tnirajaya2001',
     DEMO_PROBE_URL: 'https://nearusab.me',
     AI_MODEL: '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
+    CONTACT_FROM_EMAIL: 'Thimira Portfolio <contact@thimira.tech>',
+    CONTACT_TO_EMAIL: 'tnirajaya2001@gmail.com',
     ...overrides,
   };
 }
