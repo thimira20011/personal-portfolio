@@ -476,9 +476,9 @@ details[open] > summary > svg, details[open] > summary .expand-label > svg { tra
 .edge-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 24px; align-items: stretch; }
 .edge-telemetry-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .edge-metrics-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.edge-metric-tile { padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.edge-metric-tile { padding: 13px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .edge-metric-label { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--sand); font-weight: 600; }
-.edge-metric-tile strong { font-size: 13px; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.edge-metric-tile strong { font-size: 12px; line-height: 1.45; color: var(--ink); overflow-wrap: anywhere; }
 .edge-metric-tile small { font-size: 11px; color: var(--muted); }
 .edge-activity-card, .edge-ai-card, .edge-map-card { padding: 18px 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
 .edge-card-title { display: inline-flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 700; letter-spacing: .04em; color: var(--sand); text-transform: uppercase; }

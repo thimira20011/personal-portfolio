@@ -216,7 +216,7 @@ export default function LiveEdgePanel({ coffeeCount = 0, activity = null, onAskP
               </p>
             </div>
             <span className="edge-map-stat mono-meta">
-              {pingsData.stats?.total || 0} pings · {pingsData.stats?.countries || 0} countries
+              {pingsData.stats?.total || 0} {(pingsData.stats?.total || 0) === 1 ? 'ping' : 'pings'} · {pingsData.stats?.countries || 0} {(pingsData.stats?.countries || 0) === 1 ? 'country' : 'countries'}
             </span>
           </div>
 
