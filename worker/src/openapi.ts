@@ -77,6 +77,34 @@ export const OPENAPI_SPEC = {
         },
       },
     },
+    '/api/contact': {
+      post: {
+        summary: 'First-party recruiter contact intake saved to D1 with optional Discord/Telegram/Resend alerts',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['name', 'email', 'message'],
+                properties: {
+                  name: { type: 'string', minLength: 2, maxLength: 100 },
+                  email: { type: 'string', format: 'email' },
+                  topic: { type: 'string', maxLength: 60 },
+                  message: { type: 'string', minLength: 5, maxLength: 2000 },
+                  website: { type: 'string', description: 'Anti-spam honeypot (must stay empty)' },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          '200': { description: 'Message saved to D1 edge inbox' },
+          '400': { description: 'Validation error' },
+          '429': { description: 'Rate limit exceeded (3 per 15 min)' },
+        },
+      },
+    },
   },
 } as const;
 
@@ -144,6 +172,10 @@ export function renderDocsHtml(): string {
     <div class="card">
       <div class="head"><div class="route"><span class="method post">POST</span>/api/ask</div></div>
       <p class="desc">Grounded recruiter Q&amp;A powered by Cloudflare Workers AI (LLaMA 3.3 70B FP8 Fast). Send JSON <code>{"question":"..."}</code>.</p>
+    </div>
+    <div class="card">
+      <div class="head"><div class="route"><span class="method post">POST</span>/api/contact</div></div>
+      <p class="desc">First-party contact endpoint with honeypot + hashed-IP rate limiting, persisted in Cloudflare D1 with optional Discord, Telegram, and Resend alerts.</p>
     </div>
   </main>
   <script>

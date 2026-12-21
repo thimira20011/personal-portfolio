@@ -8,6 +8,7 @@ function createMockDb() {
   const rateLimits = new Map<string, { count: number; reset_at: number }>();
   const cache = new Map<string, { payload: string; expires_at: number }>();
   const pings: Array<Record<string, unknown>> = [];
+  const messages: Array<Record<string, unknown>> = [];
 
   const prepare = (sql: string) => {
     let params: unknown[] = [];
@@ -50,6 +51,18 @@ function createMockDb() {
         if (sql.includes('COUNT(DISTINCT country)')) {
           const countries = new Set(pings.map((p) => p.country)).size;
           return { total: pings.length, countries } as T;
+        }
+        if (sql.includes('INSERT INTO contact_messages')) {
+          const msg = {
+            id: messages.length + 1,
+            name: params[0],
+            email: params[1],
+            topic: params[2],
+            message: params[3],
+            created_at: params[6],
+          };
+          messages.push(msg);
+          return { id: msg.id, created_at: msg.created_at } as T;
         }
         return null as T;
       },
@@ -183,5 +196,57 @@ describe('thimira-portfolio-api worker', () => {
       mockCtx
     );
     expect(res.status).toBe(400);
+  });
+
+  it('persists valid contact inquiries to D1 and silently ignores honeypot bots', async () => {
+    const env = createEnv();
+    const okRes = await app.fetch(
+      new Request('https://api.thimira.tech/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Origin: 'https://www.thimira.tech' },
+        body: JSON.stringify({
+          name: 'Alex Recruiter',
+          email: 'alex@example.com',
+          topic: 'Internship Opportunity',
+          message: 'Would love to schedule an internship interview next week.',
+          website: '',
+        }),
+      }),
+      env,
+      mockCtx
+    );
+    expect(okRes.status).toBe(200);
+    expect(await okRes.json()).toMatchObject({ ok: true, id: 1, topic: 'Internship Opportunity' });
+
+    const botRes = await app.fetch(
+      new Request('https://api.thimira.tech/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: 'Spam Bot',
+          email: 'bot@spam.example',
+          message: 'Buy crypto now',
+          website: 'https://spam.example',
+        }),
+      }),
+      env,
+      mockCtx
+    );
+    expect(botRes.status).toBe(200);
+    expect(await botRes.json()).toMatchObject({ ok: true, id: 0 });
+  });
+
+  it('rejects malformed contact emails', async () => {
+    const env = createEnv();
+    const badRes = await app.fetch(
+      new Request('https://api.thimira.tech/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: 'Test User', email: 'not-an-email', message: 'Hello there!' }),
+      }),
+      env,
+      mockCtx
+    );
+    expect(badRes.status).toBe(400);
   });
 });

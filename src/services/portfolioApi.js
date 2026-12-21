@@ -44,3 +44,11 @@ export const fetchPings = (opts) => requestJson('/api/pings', opts);
 export const sendVisitorPing = (opts) => requestJson('/api/pings', { method: 'POST', ...opts });
 export const askPortfolioAI = (question, opts) =>
   requestJson('/api/ask', { method: 'POST', body: { question }, timeoutMs: 15000, ...opts });
+export const submitContactMessage = (payload, opts) =>
+  requestJson('/api/contact', {
+    method: 'POST',
+    body: payload,
+    timeoutMs: 10000,
+    allowInTest: true,
+    ...opts,
+  });

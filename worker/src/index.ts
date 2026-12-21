@@ -6,6 +6,13 @@ const DEMO_PROBE_CACHE_KEY = 'nearu_demo_probe_v1';
 const ACTIVITY_TTL_MS = 10 * 60 * 1000;
 const DEMO_PROBE_TTL_MS = 5 * 60 * 1000;
 const MAX_STORED_PINGS = 60;
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const ALLOWED_TOPICS = new Set([
+  'Internship Opportunity',
+  'Project Collaboration',
+  'Technical Question',
+  'General',
+]);
 
 interface RateLimitResult {
   allowed: boolean;
@@ -368,6 +375,89 @@ function extractAiText(result: unknown): string {
   return '';
 }
 
+async function notifyContactChannels(
+  env: Env,
+  record: { id: number; name: string; email: string; topic: string; message: string; location: string }
+): Promise<string[]> {
+  const delivered: string[] = ['d1'];
+  const jobs: Array<Promise<void>> = [];
+
+  if (env.DISCORD_WEBHOOK_URL) {
+    jobs.push(
+      fetch(env.DISCORD_WEBHOOK_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: AbortSignal.timeout(4500),
+        body: JSON.stringify({
+          embeds: [
+            {
+              title: `New Portfolio Inquiry (#${record.id}) — ${record.topic}`,
+              color: 0xc4f464,
+              fields: [
+                { name: 'From', value: `${record.name} (${record.email})`, inline: false },
+                { name: 'Location', value: record.location, inline: true },
+                { name: 'Message', value: record.message.slice(0, 1000), inline: false },
+              ],
+              timestamp: new Date().toISOString(),
+            },
+          ],
+        }),
+      }).then((res) => {
+        if (res.ok) delivered.push('discord');
+      })
+    );
+  }
+
+  if (env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID) {
+    const text = [
+      `Portfolio Inquiry #${record.id} (${record.topic})`,
+      `From: ${record.name} <${record.email}>`,
+      `Edge: ${record.location}`,
+      '',
+      record.message.slice(0, 1200),
+    ].join('\n');
+    jobs.push(
+      fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: AbortSignal.timeout(4500),
+        body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID, text }),
+      }).then((res) => {
+        if (res.ok) delivered.push('telegram');
+      })
+    );
+  }
+
+  if (env.RESEND_API_KEY) {
+    const toEmail = env.CONTACT_TO_EMAIL || 'tnirajaya2001@gmail.com';
+    const fromEmail = env.CONTACT_FROM_EMAIL || 'Thimira Portfolio <onboarding@resend.dev>';
+    jobs.push(
+      fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${env.RESEND_API_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        signal: AbortSignal.timeout(5000),
+        body: JSON.stringify({
+          from: fromEmail,
+          to: [toEmail],
+          reply_to: record.email,
+          subject: `[thimira.tech] ${record.topic} from ${record.name}`,
+          text: `Name: ${record.name}\nEmail: ${record.email}\nTopic: ${record.topic}\nEdge: ${record.location}\nInbox ID: #${record.id}\n\n${record.message}`,
+        }),
+      }).then((res) => {
+        if (res.ok) delivered.push('resend');
+      })
+    );
+  }
+
+  if (jobs.length) {
+    await Promise.allSettled(jobs);
+  }
+  return delivered;
+}
+
 async function handleRequest(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/+$/, '') || '/';
@@ -660,6 +750,104 @@ async function handleRequest(request: Request, env: Env, ctx: ExecutionContext):
           citations,
           remaining: limit.remaining,
         },
+        200,
+        corsHeaders
+      );
+    }
+
+    if (method === 'POST' && path === '/api/contact') {
+      let body: {
+        name?: unknown;
+        email?: unknown;
+        topic?: unknown;
+        message?: unknown;
+        website?: unknown;
+      };
+      try {
+        body = (await request.json()) as typeof body;
+      } catch {
+        return jsonResponse({ error: 'Invalid JSON request body.' }, 400, corsHeaders);
+      }
+
+      // Honeypot field: silently acknowledge bots without storing or alerting.
+      if (typeof body.website === 'string' && body.website.trim().length > 0) {
+        return jsonResponse(
+          { ok: true, id: 0, receivedAt: new Date().toISOString() },
+          200,
+          corsHeaders
+        );
+      }
+
+      const name = typeof body.name === 'string' ? body.name.trim() : '';
+      const email = typeof body.email === 'string' ? body.email.trim() : '';
+      const rawTopic = typeof body.topic === 'string' ? body.topic.trim() : '';
+      const topic = ALLOWED_TOPICS.has(rawTopic) ? rawTopic : 'General';
+      const message = typeof body.message === 'string' ? body.message.trim() : '';
+
+      if (name.length < 2 || name.length > 100) {
+        return jsonResponse({ error: 'Please enter your name (2–100 characters).' }, 400, corsHeaders);
+      }
+      if (!EMAIL_REGEX.test(email) || email.length > 160) {
+        return jsonResponse({ error: 'Please enter a valid email address.' }, 400, corsHeaders);
+      }
+      if (message.length < 5 || message.length > 2000) {
+        return jsonResponse({ error: 'Please enter a message (5–2000 characters).' }, 400, corsHeaders);
+      }
+
+      const bucket = await hashClientBucket(request, 'contact');
+      const limit = await checkRateLimit(env.DB, bucket, 3, 900);
+      if (!limit.allowed) {
+        return jsonResponse(
+          {
+            error: 'Too many messages sent recently. Please wait a few minutes or email tnirajaya2001@gmail.com directly.',
+            resetAt: limit.resetAt,
+          },
+          429,
+          corsHeaders
+        );
+      }
+
+      const cf = request.cf as { city?: string; country?: string; colo?: string } | undefined;
+      const city = cf?.city ? cf.city.slice(0, 64) : null;
+      const country = cf?.country ? cf.country.slice(0, 8) : null;
+      const createdAt = new Date().toISOString();
+
+      const inserted = await env.DB.prepare(
+        `INSERT INTO contact_messages (name, email, topic, message, country, city, delivered_via, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, 'd1', ?)
+         RETURNING id, created_at`
+      )
+        .bind(name, email, topic, message, country, city, createdAt)
+        .first<{ id: number; created_at: string }>();
+
+      const recordId = inserted?.id ?? 0;
+      const location = [city, country, cf?.colo].filter(Boolean).join(', ') || 'Direct';
+
+      ctx.waitUntil(
+        (async () => {
+          try {
+            const channels = await notifyContactChannels(env, {
+              id: recordId,
+              name,
+              email,
+              topic,
+              message,
+              location,
+            });
+            if (channels.length > 1 && recordId > 0) {
+              await env.DB.prepare('UPDATE contact_messages SET delivered_via = ? WHERE id = ?')
+                .bind(channels.join(','), recordId)
+                .run();
+            }
+            logInfo('contact_received', { id: recordId, topic, channels });
+          } catch (notifyErr) {
+            logError('contact_notify_failed', notifyErr, { id: recordId });
+          }
+        })()
+      );
+
+      return jsonResponse(
+        { ok: true, id: recordId, topic, receivedAt: inserted?.created_at ?? createdAt },
         200,
         corsHeaders
       );

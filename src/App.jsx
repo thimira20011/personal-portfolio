@@ -6,7 +6,7 @@ import { AchievementsAwards, Contact, ExperienceTimeline, Footer, ScrollToTop } 
 import AmbientBackground from './components/AmbientBackground';
 import EngineeringConsole from './components/EngineeringConsole';
 import LiveEdgePanel from './components/LiveEdgePanel';
-import { brewCoffeeRemote, fetchCoffee } from './services/portfolioApi';
+import { brewCoffeeRemote, fetchActivity, fetchCoffee } from './services/portfolioApi';
 import './lively.css';
 import { MotionConfig } from 'motion/react';
 
@@ -25,6 +25,7 @@ export default function App() {
   const [animationsPaused, setAnimationsPaused] = useState(false);
   const [consoleOpen, setConsoleOpen] = useState(false);
   const [initialConsoleCommand, setInitialConsoleCommand] = useState('');
+  const [activity, setActivity] = useState(null);
   const [coffeeCount, setCoffeeCount] = useState(() => {
     try {
       const stored = parseInt(localStorage.getItem('portfolio_coffee_count') || '0', 10);
@@ -36,13 +37,17 @@ export default function App() {
 
   useEffect(() => {
     let active = true;
-    fetchCoffee().then((res) => {
-      if (active && res.ok && typeof res.data?.count === 'number') {
+    Promise.all([fetchCoffee(), fetchActivity()]).then(([coffeeRes, activityRes]) => {
+      if (!active) return;
+      if (coffeeRes.ok && typeof coffeeRes.data?.count === 'number') {
         setCoffeeCount((prev) => {
-          const synced = Math.max(prev, res.data.count);
+          const synced = Math.max(prev, coffeeRes.data.count);
           try { localStorage.setItem('portfolio_coffee_count', String(synced)); } catch { /* Ignore storage failures. */ }
           return synced;
         });
+      }
+      if (activityRes.ok && activityRes.data) {
+        setActivity(activityRes.data);
       }
     });
     return () => { active = false; };
@@ -147,12 +152,16 @@ export default function App() {
         <PortfolioProjects projects={portfolioData.projects} animationsPaused={animationsPaused} />
         <PortfolioAbout data={portfolioData.about} profilePicUrl={portfolioData.profilePicUrl} />
         <ExperienceTimeline data={portfolioData.timeline} />
-        <AchievementsAwards data={portfolioData.achievements} publications={portfolioData.publications} />
+        <AchievementsAwards
+          data={portfolioData.achievements}
+          publications={portfolioData.publications}
+          liveArticles={activity?.medium?.articles}
+        />
         <PortfolioCertifications data={portfolioData.certifications} />
         <Contact data={portfolioData.contact} socialLinks={portfolioData.socialLinks} copyToClipboard={copyToClipboard} copiedType={copiedType} copyFeedback={copyFeedback} />
       </main>
       <div className="page-container">
-        <LiveEdgePanel coffeeCount={coffeeCount} onAskPrompt={openConsoleWith} />
+        <LiveEdgePanel coffeeCount={coffeeCount} activity={activity} onAskPrompt={openConsoleWith} />
         <Footer data={portfolioData} onOpenConsole={() => openConsoleWith('')} />
       </div>
       <ScrollToTop />

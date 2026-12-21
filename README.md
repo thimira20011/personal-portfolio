@@ -1,10 +1,10 @@
-# Thimira Niranjaya — Developer Portfolio
+# Thimira Niranjaya — Developer Portfolio & Edge API
 
-The frontend for [thimira.tech](https://www.thimira.tech), showcasing my work in backend engineering, cloud infrastructure, and AI. I'm an Information Systems undergraduate at Sabaragamuwa University of Sri Lanka, seeking a software engineering internship.
+The full-stack personal portfolio for [thimira.tech](https://www.thimira.tech), showcasing my work in backend engineering, cloud infrastructure, systems programming, and AI. I'm an Information Systems undergraduate at Sabaragamuwa University of Sri Lanka, seeking a software engineering internship.
 
-Built with React, an ink-black and warm-sand palette, electric-lime highlights, and an original animated pixel workspace.
+Built with a React + Vite frontend on an ink-black, warm-sand, and electric-lime palette — paired with a zero-dependency **Cloudflare Workers + D1 + Workers AI** backend live at [api.thimira.tech](https://api.thimira.tech/docs).
 
-**[Live portfolio](https://www.thimira.tech)** · **[Selected work](#selected-work)** · **[Run locally](#run-locally)** · **[Design system](DESIGN.md)**
+**[Live portfolio](https://www.thimira.tech)** · **[Live API Docs](https://api.thimira.tech/docs)** · **[Selected work](#selected-work)** · **[Run locally](#run-locally)** · **[Design system](DESIGN.md)**
 
 <p align="center">
   <img src="public/images/pixel-workspace.webp" alt="Pixel-art developer workspace used in the portfolio hero" width="560" />
@@ -12,16 +12,14 @@ Built with React, an ink-black and warm-sand palette, electric-lime highlights, 
 
 ## What’s inside
 
-- **Project case studies:** selected work with the problem, my contribution, outcome, architecture decisions, source links, and demonstrations.
-- **Experience and evidence:** education, engineering roles, awards, technical writing, and linked credentials.
-- **Responsive navigation:** current-section tracking, a résumé chooser, and a mobile menu with keyboard support.
-- **Current résumés:** separate software engineering and DevOps PDFs, hosted with the site.
-- **GreenOps preview:** an architecture diagram with the original dashboard screenshot available alongside it.
-- **Light and dark themes:** shared color tokens and a saved theme preference.
-- **Gentle motion:** animated monitor code, coffee steam, subtle background graphics, and spring-based pointer depth. The desk stays grounded at rest.
-- **Motion controls:** shared pause controls in the header and hero, reduced-motion support, hidden-tab suspension, and offscreen suspension for the workspace.
-- **Local assets:** self-hosted fonts, responsive project screenshots, and explicit image dimensions.
-- **Contact:** direct email and social links, copy controls, and a Formspree message form.
+- **Interactive Living Pixel Desk:** click the desk lamp to toggle light/dark mode, click the coffee mug to brew & increment the global Cloudflare D1 coffee counter, or click the monitor (or press `⌘K` / `Ctrl+K`) to open the interactive Engineering Console.
+- **Engineering Console (`⌘K`) & Workers AI Assistant:** terminal modal supporting quick navigation (`projects`, `stack`, `cv`, `brew`, `activity`) and `ask <question>` powered by Cloudflare Workers AI (`@cf/meta/llama-3.3-70b-instruct-fp8-fast`) grounded strictly on verified portfolio facts with clickable source citations.
+- **Animated SVG Architecture Blueprints:** interactive system-flow diagrams inside selected case studies with animated packet streams and hop-by-hop engineering breakdowns.
+- **Live Edge Telemetry & Spatial Visitor Blueprint:** displays live edge status (`api.thimira.tech`), D1 latency, NearU demo health probe, live GitHub push activity, and an anonymous city-level visitor map powered by `request.cf` (zero PII stored).
+- **Auto-Synced Medium Writing:** merges live Medium RSS articles (10-minute Cloudflare D1 cache) into the Technical Writing section automatically, deduplicating against curated entries.
+- **First-Party Edge Contact Inbox:** topic-tagged contact form (`POST /api/contact`) with honeypot filtering, hashed-IP rate limiting, Cloudflare D1 persistence (`contact_messages`), and optional Discord/Telegram/Resend notifications via Cloudflare Worker Secrets.
+- **Project Case Studies:** selected work with problem, my contribution, outcome, architecture decisions, browser-framed previews, source links, and demos.
+- **Experience, Résumés & Credentials:** separate Software Engineering and DevOps PDFs, awards, LinkedIn/Microsoft/Coursera credentials, shared ambient motion controls, and full keyboard/reduced-motion accessibility.
 
 ## Selected work
 
@@ -29,27 +27,55 @@ Each project links to its own implementation; its engineering story is presented
 
 | Project | Focus | Explore |
 | --- | --- | --- |
-| **NearU** | Real-time campus ride sharing with .NET, SignalR, Redis, and PostGIS | [Repositories](https://github.com/Nearu-Project-SUSL) · [Live demo](https://nearusab.me) |
-| **GridWalk AI** | Multi-agent fault analysis and recovery planning for microgrids | [Source](https://github.com/Dileesha001/GridWalk-AI) · [Demonstration](https://youtu.be/gPm9pV6GcR4) |
-| **GreenOps Intelligence Hub** | Cloud telemetry, static code analysis, and software carbon intensity estimates | [Source](https://github.com/thimira20011/GreenOps-Intelligence-Hub) |
-| **AyurFlow** | Member A: Go backend, staff authentication, authorization, auditing, and DevOps for a clinic management system in development | [Source](https://github.com/thimira20011/AyurFlow) |
+| **NearU** | Real-time campus ride sharing with .NET 10, SignalR, Redis, PostGIS, and Multi-AZ AWS | [Repositories](https://github.com/Nearu-Project-SUSL) · [Live demo](https://nearusab.me) |
+| **Windows Dynamic Island** | Native Windows 11 floating utility pill in Rust, Win32, Direct2D, GSMTC, and React/WebView2 | [Source](https://github.com/thimira20011/windows-dynamic-island) · [Project site](https://thimira20011.github.io/windows-dynamic-island/) |
+| **GridWalk AI** | Multi-agent fault analysis and recovery planning for microgrids (1st Runner-Up, AI Hackathon 2026) | [Source](https://github.com/Dileesha001/GridWalk-AI) · [Demonstration](https://youtu.be/gPm9pV6GcR4) |
+| **GreenOps Intelligence Hub** | Cloud telemetry, Roslyn static code analysis, and Software Carbon Intensity (SCI) engine | [Source](https://github.com/thimira20011/GreenOps-Intelligence-Hub) |
+| **AyurFlow** | Member A: Go/Gin API, Argon2id auth, authorization, transactional auditing, and DevOps | [Source](https://github.com/thimira20011/AyurFlow) |
 
 ## Technology
 
 | Area | Implementation |
 | --- | --- |
-| UI | React 18, JavaScript, Vite 8 |
-| Styling | CSS custom properties, custom CSS, Tailwind CSS 3 |
-| Animation | Motion for React, CSS animations, Web Animations API |
-| Typography | Self-hosted Bricolage Grotesque and Manrope |
-| Icons | Lucide React and Heroicons |
-| Contact | Formspree |
+| Frontend UI | React 18, JavaScript, Vite 8 |
+| Styling | Semantic CSS custom properties (`src/index.css`), motion layers (`src/lively.css`), Tailwind CSS 3 |
+| Animation | Motion for React, CSS animations, Web Animations API, SVG packet blueprints |
+| Typography | Self-hosted Bricolage Grotesque, Manrope, and monospace technical accents |
+| Icons | Lucide React (`lucide-react`) |
+| Edge Backend | Zero-dependency TypeScript Cloudflare Worker (`worker/`), live at `api.thimira.tech` |
+| Edge Database | Cloudflare D1 (SQLite) — counters, visitor pings, rate limits, cache, contact inbox |
+| AI Assistant | Cloudflare Workers AI (`@cf/meta/llama-3.3-70b-instruct-fp8-fast`) |
 | Analytics | Vercel Web Analytics |
-| Tests | Vitest 5, jsdom, and React DOM test utilities |
+| Tests | Vitest 5, jsdom, React DOM test utilities (frontend + Worker unit/integration suite) |
+
+## Edge API (`worker/`)
+
+The backend lives in [`worker/`](worker/) and serves `https://api.thimira.tech` with full OpenAPI 3.1 documentation at [`/docs`](https://api.thimira.tech/docs) and [`/openapi.json`](https://api.thimira.tech/openapi.json):
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /api/health` | Worker colo, D1 ping latency, Colombo desk time, cached NearU demo probe |
+| `GET / POST /api/desk/coffee` | Global desk coffee counter in Cloudflare D1 (rate-limited) |
+| `GET /api/activity` | Live GitHub push pulse + Medium RSS feed cached in D1 (10-min TTL + 6-hour Cron refresh) |
+| `GET / POST /api/pings` | Anonymous city-level visitor pins derived from `request.cf` (no raw IPs stored) |
+| `POST /api/ask` | Grounded recruiter Q&A using Workers AI LLaMA 3.3 with deterministic fallback & citations |
+| `POST /api/contact` | First-party contact inbox stored in D1 (`contact_messages`) with honeypot, rate limiting, and optional notification webhooks |
+
+### Optional Worker Notification Secrets
+
+Contact messages are always stored safely in D1 (`contact_messages`). To enable instant notifications, set any combination of these secrets via Cloudflare Dashboard (**Workers & Pages → `thimira-portfolio-api` → Settings → Variables and Secrets**) or `wrangler secret put`:
+
+- **Discord:** `DISCORD_WEBHOOK_URL`
+- **Telegram:** `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`
+- **Resend Email:** `RESEND_API_KEY` (and optionally `CONTACT_TO_EMAIL`, `CONTACT_FROM_EMAIL`)
+
+Never commit secrets into `worker/wrangler.jsonc` or source files.
 
 ## Run locally
 
-Install Git, Node.js 22.22.2 or newer, and npm. Local development has been verified with Node.js 22.23.4 and npm 11.
+Install Git, Node.js 22.22.2 or newer, and npm.
+
+### Frontend
 
 ```sh
 git clone https://github.com/thimira20011/personal-portfolio.git
@@ -58,87 +84,81 @@ npm ci
 npm start
 ```
 
-Open [localhost:3000](http://localhost:3000). The development server reloads when source files change. The current app requires no `.env` file to start.
+Open [localhost:3000](http://localhost:3000). By default, the frontend talks to the live edge API at `https://api.thimira.tech` (override with `VITE_API_BASE_URL=http://127.0.0.1:8787` when running the Worker locally).
+
+### Edge API Worker (optional local dev)
+
+```sh
+cd worker
+npm ci
+npm run db:migrate:local
+npm run dev
+```
 
 ### Commands
 
-| Command | Purpose |
-| --- | --- |
-| `npm start` | Start the development server |
-| `npm test` | Run the interaction tests once |
-| `npm run test:watch` | Watch tests while developing |
-| `npm run build` | Create an optimized production build in `build/` |
-| `npm run preview` | Preview the production build at localhost:4173 |
-
-The tests cover navigation, both résumé links and chooser dismissal, project filtering, theme persistence, architecture explanations, contact errors, shared motion controls, reduced-motion preferences, and visibility handling.
+| Command | Scope | Purpose |
+| --- | --- | --- |
+| `npm start` | Root | Start Vite frontend dev server (`localhost:3000`) |
+| `npm test` | Root | Run frontend Vitest interaction suite once |
+| `npm run build` | Root | Create optimized production build in `build/` |
+| `npm run preview` | Root | Preview production build at `localhost:4173` |
+| `npm run typecheck` | `worker/` | Run TypeScript check (`tsc --noEmit`) |
+| `npm test` | `worker/` | Run Worker API Vitest suite |
+| `npm run deploy` | `worker/` | Deploy Worker to Cloudflare (`api.thimira.tech`) |
+| `npm run db:migrate:remote` | `worker/` | Apply D1 SQL migrations to production database |
 
 ## Project structure
 
 ```text
+.github/workflows/
+  deploy-worker.yml          CI typecheck, test, and optional Cloudflare Worker deploy
 public/
-  certificates/            Linked certificate PDFs
-  cv/                      Software engineering and DevOps résumés
-  fonts/                   Self-hosted fonts, licenses, and origins
-  images/                  Portrait, project screenshots, and pixel artwork
-    responsive/            Smaller screenshot and portrait variants
+  certificates/              Linked certificate PDFs
+  cv/                        Software engineering and DevOps résumés
+  fonts/                     Self-hosted fonts, licenses, and origins
+  images/                    Portrait, WebP project screenshots, and pixel artwork
+    responsive/              320 / 640 / 960 WebP responsive variants
+  robots.txt                 Crawler directives
+  sitemap.xml                Canonical URL map
 src/
-  App.jsx                  Theme, shared pause state, and page composition
+  App.jsx                    Theme, shared pause state, activity sync, console, and layout
   components/
-    PortfolioSections.jsx  Navigation, hero, projects, about, and credentials
-    SupportingSections.jsx Experience, awards, writing, contact, and footer
-    PixelWorkspace.jsx     Animated monitor, steam, and pointer interaction
-    AmbientBackground.jsx  Decorative pixel layers and background graphics
+    PortfolioSections.jsx    Navigation, hero, projects, about, and credentials
+    SupportingSections.jsx   Experience, awards, RSS-synced writing, contact form, footer
+    PixelWorkspace.jsx       Interactive desk hotspots (lamp, mug, monitor), steam, depth
+    ArchitectureBlueprint.jsx Animated SVG system diagrams for selected case studies
+    EngineeringConsole.jsx   ⌘K terminal modal & Workers AI Q&A client
+    LiveEdgePanel.jsx        Edge telemetry strip & Spatial Visitor Blueprint map
+    AmbientBackground.jsx    Decorative pixel layers and background graphics
   data/
-    portfolio.js           Personal content, projects, credentials, and links
-    projectStories.js      Selected-project narratives and architecture flows
-    imageProps.js          Intrinsic image dimensions and responsive sources
+    portfolio.js             Personal content, projects, credentials, and links
+    projectStories.js        Selected-project narratives and architecture flows
+    imageProps.js            Intrinsic image dimensions and WebP responsive srcSets
   hooks/
-    useReveal.js           Once-only viewport entrances
-  index.css                Theme tokens, typography, layout, and components
-  lively.css               Animation and interaction styles
-index.html                 Page metadata and application entry
-vite.config.mjs            Build, local server, and test configuration
+    useReveal.js             Once-only viewport entrances
+  services/
+    portfolioApi.js          Typed/timeout-safe fetch client for api.thimira.tech
+  index.css                  Theme tokens, typography, semantic layout, and components
+  lively.css                 Animation, film grain, blueprint, and interaction styles
+worker/
+  migrations/                D1 SQL migrations (0001_init.sql, 0002_contact_messages.sql)
+  src/
+    index.ts                 Zero-dependency Fetch API router, D1, Workers AI, Cron
+    openapi.ts               OpenAPI 3.1 schema & interactive HTML /docs page
+    profileContext.ts        Verified profile context & citation matcher for /api/ask
+    env-secrets.d.ts         Optional notification secret typings on Env
+    index.test.ts            Vitest Worker endpoint tests
+  wrangler.jsonc             Cloudflare Worker, D1, Workers AI, Cron & observability config
 ```
 
-## Updating the portfolio
+## Deployment
 
-| Change | Where to edit |
-| --- | --- |
-| Name, biography, résumé, social links, projects, and credentials | [src/data/portfolio.js](src/data/portfolio.js) |
-| Selected-project contributions, outcomes, and architecture explanations | [src/data/projectStories.js](src/data/projectStories.js) |
-| Featured project selection and primary section layouts | [src/components/PortfolioSections.jsx](src/components/PortfolioSections.jsx) |
-| Contact form endpoint and submission handling | [src/components/SupportingSections.jsx](src/components/SupportingSections.jsx) |
-| Colors, type, spacing, and responsive layout | [src/index.css](src/index.css) |
-| Animation timing, hover feedback, and reduced-motion styles | [src/lively.css](src/lively.css) |
-| Page title, description, canonical URL, and social previews | [index.html](index.html) |
-
-When replacing a portrait or project image, update its dimensions in [imageProps.js](src/data/imageProps.js) and provide the corresponding variants in `public/images/responsive/`. Certificate PDFs live in `public/certificates/` and are referenced from the content data.
-
-Replace the two résumés in `public/cv/` and update the labels, file sizes, and URLs in `portfolioData.resumes` when publishing a new version. The software engineering résumé is the main hero action; the DevOps version is linked below it, and both appear in navigation.
-
-For a personal adaptation, update the contact details and replace the Formspree endpoint with your own. Keep project contributions and outcomes tied to evidence in their implementations.
-
-## Production build
-
-```sh
-npm run build
-```
-
-Serve the generated `build/` directory with a static hosting provider. Configure the build command as `npm run build` and the output directory as `build`.
-
-The included `vercel.json` specifies this build command and output directory for the existing Vercel deployment.
-
-The current site uses a root-domain asset layout. For a deployment under a repository subpath, set Vite’s `base` option and review the few root-relative asset references together. An optional `npm run deploy` script is included: it builds and publishes `build/` using `gh-pages`. `BUILD_PATH` can override the output directory for local checks without replacing an existing build.
-
-The deprecated Create React App toolchain was replaced with Vite to resolve its remaining dependency audit findings. Run `npm audit` to check the current dependency tree against the latest advisory database.
+- **Frontend (Vercel):** pushing to `main` deploys the React/Vite app to `https://www.thimira.tech` via `vercel.json` (`npm run build` → `build/`).
+- **Edge Backend (Cloudflare Workers):** `.github/workflows/deploy-worker.yml` typechecks and tests `worker/` on every push/PR touching `worker/`. Add `CLOUDFLARE_API_TOKEN` to GitHub Actions repository secrets to enable automatic Worker deployment on pushes to `main`.
 
 ## Design and asset records
 
-- [DESIGN.md](DESIGN.md) — current color, typography, layout, component, and motion system.
-- [Refinement plan](REFINEMENT_PLAN.md) and [review](REFINEMENT_REVIEW.md) — the latest implementation scope, checks, and known limits.
-- [Maintenance review](MAINTENANCE_REVIEW.md) — dependency remediation, current résumés, GreenOps preview, and subsequent validation.
-- [Design skill review](DESIGN_SKILLS_REVIEW.md) — installed design guidance, sharing preview, and accessible contact feedback.
-- [Image provenance](public/images/README.md) — screenshot sources and the generated pixel illustration, including its recorded prompt.
+- [DESIGN.md](DESIGN.md) — color palette, typography (including `--mono`), layout, interactive desk, SVG blueprints, Engineering Console, and Live Edge Telemetry system.
+- [Image provenance](public/images/README.md) — screenshot sources, WebP variants, and original pixel desk prompt record.
 - [Font origins and licenses](public/fonts/README.md) — self-hosted font sources and SIL Open Font License files.
-
-Earlier design iterations remain documented in [REDESIGN_REVIEW.md](REDESIGN_REVIEW.md) and [DESIGN_REVIEW.md](DESIGN_REVIEW.md).

@@ -397,14 +397,16 @@ details[open] > summary > svg, details[open] > summary .expand-label > svg { tra
 .award-link { margin-top: 8px; }
 .publications-block { scroll-margin-top: 116px; }
 .publications-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; margin-bottom: 16px; }
-.publications-header h3 { display: flex; align-items: center; gap: 10px; font-family: var(--display); font-size: 20px; font-weight: 600; margin: 0; color: var(--ink); }
+.publications-header h3 { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; font-family: var(--display); font-size: 20px; font-weight: 600; margin: 0; color: var(--ink); }
 .publications-header h3 svg { color: var(--accent); flex-shrink: 0; }
+.publication-sync-badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
 .publications-list { display: flex; flex-direction: column; }
 .publication-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 0; border-bottom: 1px solid var(--line); }
 .publication-main { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
 .publication-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--sand); flex-shrink: 0; margin-top: 9px; }
 .publication-copy { min-width: 0; }
-.publication-title { display: block; font-size: 15px; font-weight: 550; line-height: 1.65; color: var(--ink); }
+.publication-title { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 15px; font-weight: 550; line-height: 1.65; color: var(--ink); }
+.publication-live-badge { display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 5px; background: var(--action); color: var(--on-action); font-size: 10px; font-weight: 700; letter-spacing: .04em; }
 .publication-row:hover .publication-title { color: var(--accent); }
 .publication-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 5px; font-size: 12px; color: var(--muted); }
 .publication-topic { color: var(--accent); font-weight: 550; }
@@ -440,6 +442,14 @@ details[open] > summary > svg, details[open] > summary .expand-label > svg { tra
 .contact-form-panel { align-self: start; padding: 32px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
 .contact-form-panel h3 { font-family: var(--display); font-size: 24px; font-weight: 500; margin: 0 0 20px; color: var(--ink); }
 .contact-form { display: flex; flex-direction: column; gap: 18px; }
+.contact-topic-group { border: 0; padding: 0; margin: 0; }
+.contact-topic-group legend { font-size: 13px; font-weight: 600; color: var(--ink); margin-bottom: 10px; padding: 0; }
+.contact-topics { display: flex; flex-wrap: wrap; gap: 8px; }
+.contact-topic-btn { min-height: 36px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--page); color: var(--muted); font-size: 12px; font-weight: 600; transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease; }
+.contact-topic-btn:hover { border-color: var(--accent); color: var(--accent); }
+.contact-topic-btn[aria-pressed='true'] { border-color: transparent; background: var(--action); color: var(--on-action); }
+.contact-topic-btn:disabled { opacity: .55; }
+.contact-honeypot { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .contact-field label { display: block; font-size: 13px; font-weight: 600; color: var(--ink); margin-bottom: 8px; }
 .required-mark { color: var(--error); }
 .contact-field :is(input, textarea) { display: block; width: 100%; background: var(--page); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; font-size: 16px; padding: 12px 14px; }
@@ -447,12 +457,14 @@ details[open] > summary > svg, details[open] > summary .expand-label > svg { tra
 .contact-field :is(input, textarea):disabled { opacity: .55; }
 .contact-field textarea { resize: vertical; min-height: 140px; }
 .contact-submit { width: 100%; }
+.contact-powered { margin: -4px 0 0; font-size: 11px; color: var(--subtle); text-align: center; }
 .contact-spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid rgb(32 37 26 / 30%); border-top-color: var(--on-action); border-radius: 50%; animation: spin 700ms linear infinite; }
 .contact-error { padding: 12px 14px; border: 1px solid var(--error); border-radius: 8px; color: var(--error); font-size: 14px; line-height: 1.65; }
 .contact-success { padding: 24px 12px; text-align: center; }
 .contact-success-icon { width: 52px; height: 52px; margin: 0 auto 16px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: flex; align-items: center; justify-content: center; }
 .contact-success h4 { font-family: var(--display); font-size: 20px; font-weight: 600; margin: 0 0 8px; color: var(--ink); }
-.contact-success p { font-size: 14px; line-height: 1.75; color: var(--muted); margin: 0 auto 24px; max-width: 36ch; }
+.contact-success p { font-size: 14px; line-height: 1.75; color: var(--muted); margin: 0 auto 18px; max-width: 36ch; }
+.contact-receipt { display: inline-block; padding: 4px 10px; border-radius: 6px; background: var(--accent-soft); color: var(--accent) !important; font-size: 11px !important; font-weight: 700; margin-bottom: 22px !important; }
 
 /* Live Edge Telemetry & Spatial Visitor Blueprint */
 .edge-telemetry-band { padding-block: clamp(48px, 5vw, 72px); border-top: 1px solid var(--line); }

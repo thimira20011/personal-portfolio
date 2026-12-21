@@ -56,6 +56,10 @@ typography:
     fontFamily: "Manrope, sans-serif"
     fontSize: "13px"
     fontWeight: 600
+  mono:
+    fontFamily: "ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Menlo, Consolas, monospace"
+    fontSize: "11px–13px"
+    letterSpacing: "0.02em–0.06em"
 rounded:
   tag: "5px"
   control: "8px"
@@ -114,9 +118,10 @@ The interface uses tonal layers, restrained borders, expressive display type, an
 
 **Key Characteristics:**
 
-- Ink and sand surfaces with lime actions.
-- Bricolage Grotesque display with Manrope reading and navigation type.
-- Original grounded pixel artwork and sparse background graphics with shared pause controls.
+- Ink and sand surfaces with lime actions and a subtle 2.5% SVG noise film-grain overlay for analog warmth.
+- Bricolage Grotesque display, Manrope reading/navigation type, and a monospace (`--mono`) engineering accent voice for hops, dates, telemetry, and console output.
+- Interactive grounded pixel desk (lamp theme toggle, mug D1 coffee counter, monitor `⌘K` console trigger) and sparse background graphics with shared pause controls.
+- Animated SVG architecture blueprints, browser-framed project previews, a `⌘K` Engineering Console, and a Live Edge Telemetry & Spatial Visitor Blueprint band.
 - Adaptive layouts and a still reduced-motion composition.
 
 ## Colors
@@ -142,7 +147,7 @@ The darker olive link color keeps small text readable on light sand. Lime retain
 
 ## Typography
 
-**Display Font:** Bricolage Grotesque, sans-serif. **Body and Navigation Font:** Manrope, sans-serif. Both variable fonts are self-hosted; their licenses live in public/fonts.
+**Display Font:** Bricolage Grotesque, sans-serif. **Body and Navigation Font:** Manrope, sans-serif. **Engineering Accent (`--mono`):** system monospace stack (`ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Menlo, Consolas, monospace`) used via `.mono-meta` for timestamps, architecture hop counters (`HOP 01 / 04`), console prompts, badge metadata, and live API telemetry. Display and body variable fonts are self-hosted; their licenses live in `public/fonts`.
 
 The frontmatter's display, headline, title, body, and label roles describe the primary desktop hierarchy. Hero supporting copy uses 16px text at 1.9 line height and a 53ch measure; section descriptions use a 65ch measure. Project summaries use 16px text at 1.7 line height, while fact values use 13px at 1.75. Inputs remain 16px. Headings use optical sizing.
 
@@ -172,13 +177,15 @@ Controls have gently rounded corners; tags are tighter, supporting cards use 12p
 
 **Filters and tags.** Filters are 44px-high controls; selection uses the primary action pair and aria-pressed. Technology tags are passive labels with alternate-surface fills and muted text.
 
-**Cards and disclosures.** Selected projects pair an alternate-surface screenshot region with a surface text region. Desktop text padding is 36px and screenshot padding is 28px; both become 28px at intermediate widths. Mobile text padding is 28px by 24px and screenshot padding is 24px. A definition list organizes Problem, My contribution, and Outcome; the outcome has a thin divider and positive text. Additional projects keep a screenshot-to-text boundary; credentials and awards use lighter transparent fills. Case studies use native details/summary controls. Disclosure content enters over 240ms; keyboard-triggered disclosure content appears without that entrance.
+**Cards and disclosures.** Selected projects pair an alternate-surface screenshot region (with macOS-style browser chrome on web app previews) and a surface text region. Desktop text padding is 36px and screenshot padding is 28px; both become 28px at intermediate widths. Mobile text padding is 28px by 24px and screenshot padding is 24px. A definition list organizes Problem, My contribution, and Outcome; the outcome has a thin divider and positive text. Additional projects keep a screenshot-to-text boundary; credentials and awards use lighter transparent fills. Case studies use native details/summary controls housing interactive **SVG Architecture Blueprints** (`ArchitectureBlueprint.jsx`) with directional packet streams along SVG connector paths and step-by-step explanations. Disclosure content enters over 240ms; keyboard-triggered disclosure content appears without that entrance.
 
-**Inputs.** Fields use page-colored fills, theme text, a divider border, 8px corners, and 12px by 14px padding. Placeholders use muted text. Errors use the theme error color; disabled fields dim. Textareas can resize vertically.
+**Inputs & Contact Form.** Fields use page-colored fills, theme text, a divider border, 8px corners, and 12px by 14px padding. Placeholders use muted text. Topic selection pills (`aria-pressed`) tag inquiries before posting JSON to the first-party Cloudflare Worker (`POST /api/contact`) with a visually hidden honeypot field and a monospace D1 receipt badge on confirmation. Errors use the theme error color; disabled fields dim. Textareas can resize vertically.
 
-**Navigation.** The fixed shell is 64px high with the Thimira wordmark, section links, résumé action, shared motion control, and theme control. It starts on the page fill with a transparent border and gains a surface fill, visible divider, and subtle shadow after 32px of scrolling; those surface changes take 220ms. Current links use the accent and a shared-layout Motion indicator with a 0.5s spring and 0.1 bounce; keyboard navigation changes it immediately. No content link remains current at Home. Below 768px a button exposes the vertical menu; Escape closes it and returns focus. Below 541px résumé access moves into that menu.
+**Engineering Console (`⌘K`) & Live Edge Telemetry Band.** Pressing `⌘K` / `Ctrl+K` or clicking the desk monitor opens a modal terminal (`EngineeringConsole.jsx`) styled in the active theme's surface/page tokens with quick-command chips, jump links, and Workers AI grounded answers with citation pills. Below `#contact`, `LiveEdgePanel.jsx` presents a three-tile telemetry strip (Worker colo & D1 latency, global desk coffee counter, NearU demo probe), live GitHub push pulse, AI prompt starters, and a dot-matrix **Spatial Visitor Blueprint** SVG map showing anonymous city-level pings from `request.cf`.
 
-**Pixel workspace and motion.** The original transparent 960 by 640 WebP is decorative, and the desk has no idle bobbing. Eight abstract monitor bars scale from 0.35 to 1 over 8s with 24 steps; these are decorative marks, not functional code or status data. The cursor breathes over 2.6s, the signal over 3.6s, curved coffee steam rises over 5.5s, and small scene pixels drift over 6s. Fine-pointer depth uses Motion springs (mass 1, stiffness 100, damping 20), bounded to 3° X rotation, 4° Y rotation, and 8px/5px X/Y translation. No CSS transform transition competes with the spring.
+**Navigation.** The fixed shell is 64px high with a soft top scrim, the Thimira wordmark, section links, résumé chooser, `⌘K` console trigger, shared motion control, and theme control. It starts on the page fill with a transparent border and gains a surface fill, visible divider, and subtle shadow after 32px of scrolling; those surface changes take 220ms. Current links use the accent and a shared-layout Motion indicator with a 0.5s spring and 0.1 bounce; keyboard navigation changes it immediately. No content link remains current at Home. Below 768px a button exposes the vertical menu; Escape closes it and returns focus. Below 541px résumé access moves into that menu.
+
+**Pixel workspace and motion.** The original transparent 960 by 640 WebP sits on a grounded desk with three accessible interactive hotspots: the desk lamp toggles light/dark theme, the coffee mug pours a cup and syncs to Cloudflare D1, and the monitor opens the Engineering Console. Eight abstract monitor bars scale from 0.35 to 1 over 8s with 24 steps; these are decorative marks, not functional code or status data. The cursor breathes over 2.6s, the signal over 3.6s, curved coffee steam rises over 5.5s, and small scene pixels drift over 6s. Fine-pointer depth uses Motion springs (mass 1, stiffness 100, damping 20), bounded to 3° X rotation, 4° Y rotation, and 8px/5px X/Y translation. No CSS transform transition competes with the spring.
 
 Sparse edge pixels move only 10px vertically over 24s and 18s; accent signals breathe over 16s. Outlined stars and diamonds fade between 0.08 and 0.16 opacity over 18s beside a quiet stepped trail. The near pixel layer is hidden on small phones. Hero and navigation controls share one pause state for workspace and background. Both suspend in hidden tabs and under reduced motion; the workspace also suspends offscreen. Pausing or reduced motion resets pointer depth to rest.
 

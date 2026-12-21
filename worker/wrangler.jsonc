@@ -20,7 +20,8 @@
     {
       "binding": "DB",
       "database_name": "thimira-portfolio-db",
-      "database_id": "08ec076b-f418-4f6f-a139-6759fc92b3c1"
+      "database_id": "08ec076b-f418-4f6f-a139-6759fc92b3c1",
+      "migrations_dir": "migrations"
     }
   ],
   "ai": {

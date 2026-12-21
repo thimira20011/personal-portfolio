@@ -2,6 +2,8 @@ import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Simulate } from 'react-dom/test-utils';
 import App from './App';
+import { AchievementsAwards, mergePublications } from './components/SupportingSections';
+import portfolioData from './data/portfolio';
 
 let container;
 let root;
@@ -348,4 +350,91 @@ test('renders the live edge backend band, visitor blueprint map, and launches AI
   const dialog = container.querySelector('[role="dialog"]');
   expect(dialog).not.toBeNull();
   expect(dialog.textContent).toContain('ask ');
+});
+
+test('contact form submits JSON with selected topic and honeypot to /api/contact and displays receipt', async () => {
+  const originalFetch = global.fetch;
+  const fetchMock = vi.fn().mockResolvedValue({
+    ok: true,
+    status: 200,
+    json: async () => ({
+      ok: true,
+      id: 42,
+      topic: 'Project Collaboration',
+      receivedAt: '2026-12-22T00:00:00.000Z',
+    }),
+  });
+  global.fetch = fetchMock;
+
+  try {
+    const collabTopic = [...container.querySelectorAll('.contact-topic-btn')].find(
+      (btn) => btn.textContent === 'Project Collaboration'
+    );
+    expect(collabTopic).not.toBeNull();
+    act(() => collabTopic.click());
+    expect(collabTopic.getAttribute('aria-pressed')).toBe('true');
+
+    container.querySelector('#contact-name').value = 'Jane Doe';
+    container.querySelector('#contact-email').value = 'jane@example.com';
+    container.querySelector('#contact-message').value = 'Let us collaborate on a cloud project.';
+
+    await act(async () => Simulate.submit(container.querySelector('#contact form')));
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [requestUrl, requestInit] = fetchMock.mock.calls[0];
+    expect(requestUrl).toBe('https://api.thimira.tech/api/contact');
+    expect(requestInit.method).toBe('POST');
+    expect(JSON.parse(requestInit.body)).toEqual({
+      name: 'Jane Doe',
+      email: 'jane@example.com',
+      topic: 'Project Collaboration',
+      message: 'Let us collaborate on a cloud project.',
+      website: '',
+    });
+    expect(container.querySelector('#contact').textContent).toContain('Message Sent Successfully');
+    expect(container.querySelector('.contact-receipt').textContent).toContain('Ref #42 · Project Collaboration');
+  } finally {
+    global.fetch = originalFetch;
+  }
+});
+
+test('mergePublications prepends new live Medium RSS articles and deduplicates already curated posts', () => {
+  const liveArticles = [
+    {
+      title: 'Building Zero-Dependency Cloudflare Workers with D1 and Workers AI',
+      url: 'https://medium.com/@tnirajaya2001/building-zero-dependency-cloudflare-workers-abcdef123456?source=rss',
+      publishedAt: 'Mon, 21 Dec 2026 10:00:00 GMT',
+    },
+    {
+      // Matches curated article #1 by trailing Medium hex ID
+      title: 'Beyond Coordinates (RSS Duplicate)',
+      url: 'https://medium.com/@tnirajaya2001/beyond-coordinates-606b1b536377?source=rss',
+      publishedAt: 'Tue, 23 Jun 2026 09:00:00 GMT',
+    },
+  ];
+
+  const merged = mergePublications(portfolioData.publications, liveArticles);
+  expect(merged).toHaveLength(portfolioData.publications.length + 1);
+  expect(merged[0].title).toBe('Building Zero-Dependency Cloudflare Workers with D1 and Workers AI');
+  expect(merged[0].date).toBe('Dec 21, 2026');
+  expect(merged[0].isLiveRss).toBe(true);
+
+  const rssContainer = document.createElement('div');
+  const rssRoot = createRoot(rssContainer);
+  try {
+    act(() =>
+      rssRoot.render(
+        <AchievementsAwards
+          data={portfolioData.achievements}
+          publications={portfolioData.publications}
+          liveArticles={liveArticles}
+        />
+      )
+    );
+    expect(rssContainer.querySelector('.publication-sync-badge')?.textContent).toBe('RSS synced');
+    expect(rssContainer.querySelectorAll('.publication-live-badge')).toHaveLength(1);
+    expect(rssContainer.querySelectorAll('.publication-row')).toHaveLength(portfolioData.publications.length + 1);
+  } finally {
+    act(() => rssRoot.unmount());
+  }
 });

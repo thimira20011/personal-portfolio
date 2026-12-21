@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import {
   ArrowUpRight,
   Check,
@@ -15,6 +15,76 @@ import {
 } from 'lucide-react';
 import { SectionTitle } from './PortfolioSections';
 import useReveal from '../hooks/useReveal';
+import { submitContactMessage } from '../services/portfolioApi';
+
+const CONTACT_TOPICS = [
+  'Internship Opportunity',
+  'Project Collaboration',
+  'Technical Question',
+  'General',
+];
+
+function mediumArticleKey(url) {
+  if (!url) return '';
+  const clean = String(url).split('?')[0].replace(/\/+$/, '');
+  const hexMatch = clean.match(/([a-f0-9]{10,16})$/i);
+  return hexMatch ? hexMatch[1].toLowerCase() : clean.toLowerCase();
+}
+
+function normalizeArticleTitle(title) {
+  return String(title || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+function formatArticleDate(dateInput) {
+  if (!dateInput) return 'Recent';
+  const parsed = new Date(dateInput);
+  if (Number.isNaN(parsed.getTime())) return 'Recent';
+  return new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(parsed);
+}
+
+export function mergePublications(staticPublications = [], liveArticles = []) {
+  if (!Array.isArray(liveArticles) || liveArticles.length === 0) {
+    return staticPublications;
+  }
+
+  const seenKeys = new Set();
+  const seenTitles = new Set();
+  for (const pub of staticPublications) {
+    const key = mediumArticleKey(pub.url);
+    if (key) seenKeys.add(key);
+    const titleKey = normalizeArticleTitle(pub.title);
+    if (titleKey) seenTitles.add(titleKey);
+  }
+
+  const freshLive = [];
+  liveArticles.forEach((article, idx) => {
+    if (!article?.title || !article?.url) return;
+    const key = mediumArticleKey(article.url);
+    const titleKey = normalizeArticleTitle(article.title);
+    if ((key && seenKeys.has(key)) || (titleKey && seenTitles.has(titleKey))) return;
+    if (key) seenKeys.add(key);
+    if (titleKey) seenTitles.add(titleKey);
+    freshLive.push({
+      id: `rss-${key || idx}`,
+      title: article.title,
+      topic: 'Medium RSS',
+      url: article.url,
+      date: formatArticleDate(article.publishedAt),
+      readTime: 'Live on Medium',
+      isLiveRss: true,
+    });
+  });
+
+  return [...freshLive, ...staticPublications];
+}
 
 const XBrandIcon = ({ size = 16, className = '' }) => (
   <svg
@@ -29,9 +99,14 @@ const XBrandIcon = ({ size = 16, className = '' }) => (
   </svg>
 );
 
-export const AchievementsAwards = React.memo(({ data, publications }) => {
+export const AchievementsAwards = React.memo(({ data, publications, liveArticles = [] }) => {
   const refA = useReveal();
   const refP = useReveal();
+  const mergedPublications = useMemo(
+    () => mergePublications(publications, liveArticles),
+    [publications, liveArticles]
+  );
+  const rssSynced = Array.isArray(liveArticles) && liveArticles.length > 0;
 
   return (
     <section id="achievements" className="portfolio-section">
@@ -70,6 +145,7 @@ export const AchievementsAwards = React.memo(({ data, publications }) => {
           <h3>
             <Newspaper size={19} aria-hidden="true" />
             <span>Technical Writing on Medium</span>
+            {rssSynced && <span className="publication-sync-badge mono-meta">RSS synced</span>}
           </h3>
           <a
             href="https://medium.com/@tnirajaya2001"
@@ -83,7 +159,7 @@ export const AchievementsAwards = React.memo(({ data, publications }) => {
         </div>
 
         <div className="publications-list">
-          {publications.map((pub) => (
+          {mergedPublications.map((pub) => (
             <a
               key={pub.id}
               href={pub.url}
@@ -94,7 +170,10 @@ export const AchievementsAwards = React.memo(({ data, publications }) => {
               <div className="publication-main">
                 <span className="publication-dot" aria-hidden="true" />
                 <div className="publication-copy">
-                  <span className="publication-title">{pub.title}</span>
+                  <span className="publication-title">
+                    {pub.title}
+                    {pub.isLiveRss && <span className="publication-live-badge mono-meta">LIVE RSS</span>}
+                  </span>
                   <div className="publication-meta">
                     <span className="publication-topic">{pub.topic}</span>
                     <span aria-hidden="true">·</span>
@@ -165,6 +244,8 @@ export const Contact = React.memo(({ data, socialLinks, copyToClipboard, copiedT
   const ref = useReveal();
   const [formStatus, setFormStatus] = useState('idle');
   const [formError, setFormError] = useState('');
+  const [topic, setTopic] = useState(CONTACT_TOPICS[0]);
+  const [receipt, setReceipt] = useState(null);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -173,30 +254,35 @@ export const Contact = React.memo(({ data, socialLinks, copyToClipboard, copiedT
 
     const form = e.target;
     const formData = new FormData(form);
+    const payload = {
+      name: String(formData.get('name') || '').trim(),
+      email: String(formData.get('email') || '').trim(),
+      topic,
+      message: String(formData.get('message') || '').trim(),
+      website: String(formData.get('website') || ''),
+    };
 
-    try {
-      const response = await fetch('https://formspree.io/f/xdkdjdvn', {
-        method: 'POST',
-        body: formData,
-        headers: {
-          Accept: 'application/json',
-        },
+    const res = await submitContactMessage(payload);
+
+    if (res.ok) {
+      setReceipt({
+        id: res.data?.id ?? 0,
+        topic: res.data?.topic || topic,
       });
-
-      if (response.ok) {
-        setFormStatus('success');
-        form.reset();
-      } else {
-        const errorData = await response.json();
-        setFormError(
-          errorData.errors
+      setFormStatus('success');
+      form.reset();
+    } else if (res.offline) {
+      setFormError('Network error. Please email me directly at ' + data.email);
+      setFormStatus('error');
+    } else {
+      const errorData = res.data;
+      setFormError(
+        errorData?.error
+          ? errorData.error
+          : Array.isArray(errorData?.errors) && errorData.errors.length > 0
             ? errorData.errors.map((err) => err.message).join(', ')
             : 'Submission failed. Please try again or reach out directly.'
-        );
-        setFormStatus('error');
-      }
-    } catch {
-      setFormError('Network error. Please email me directly at ' + data.email);
+      );
       setFormStatus('error');
     }
   };
@@ -362,11 +448,20 @@ export const Contact = React.memo(({ data, socialLinks, copyToClipboard, copiedT
                 </div>
                 <h4>Message Sent Successfully</h4>
                 <p>
-                  Thank you for reaching out! I&apos;ve received your note and will get back to you shortly.
+                  Thank you for reaching out! Your note is saved in my Cloudflare D1 inbox and I&apos;ll get back to you shortly.
                 </p>
+                {receipt?.id > 0 && (
+                  <p className="contact-receipt mono-meta">
+                    Ref #{receipt.id} · {receipt.topic}
+                  </p>
+                )}
                 <button
                   type="button"
-                  onClick={() => setFormStatus('idle')}
+                  onClick={() => {
+                    setFormStatus('idle');
+                    setReceipt(null);
+                    setTopic(CONTACT_TOPICS[0]);
+                  }}
                   className="button button-primary"
                 >
                   Send Another Message
@@ -379,6 +474,33 @@ export const Contact = React.memo(({ data, socialLinks, copyToClipboard, copiedT
                     {formError || 'Something went wrong. Please try again.'}
                   </div>
                 )}
+                <fieldset className="contact-topic-group">
+                  <legend>Topic</legend>
+                  <div className="contact-topics">
+                    {CONTACT_TOPICS.map((option) => (
+                      <button
+                        key={option}
+                        type="button"
+                        className="contact-topic-btn"
+                        aria-pressed={topic === option}
+                        disabled={formStatus === 'submitting'}
+                        onClick={() => setTopic(option)}
+                      >
+                        {option}
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
+                <div className="contact-honeypot" aria-hidden="true">
+                  <label htmlFor="contact-website">Website</label>
+                  <input
+                    type="text"
+                    id="contact-website"
+                    name="website"
+                    tabIndex={-1}
+                    autoComplete="off"
+                  />
+                </div>
                 <div className="contact-field">
                   <label htmlFor="contact-name">
                     Your Name <span className="required-mark">*</span>
@@ -400,7 +522,7 @@ export const Contact = React.memo(({ data, socialLinks, copyToClipboard, copiedT
                   <input
                     type="email"
                     id="contact-email"
-                    name="_replyto"
+                    name="email"
                     placeholder="email@example.com"
                     required
                     disabled={formStatus === 'submitting'}
@@ -434,6 +556,9 @@ export const Contact = React.memo(({ data, socialLinks, copyToClipboard, copiedT
                     <span>Send Message</span>
                   )}
                 </button>
+                <p className="contact-powered mono-meta">
+                  First-party Cloudflare Worker &amp; D1 inbox · Zero third-party form trackers
+                </p>
               </form>
             )}
           </div>
