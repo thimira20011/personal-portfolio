@@ -3,6 +3,7 @@ import { motion, useMotionTemplate, useSpring, useTransform } from 'motion/react
 
 export default function PixelWorkspace({ paused = false }) {
   const sceneRef = useRef(null);
+  const imgRef = useRef(null);
   const pointerX = useSpring(0, { mass: 1, stiffness: 100, damping: 20 });
   const pointerY = useSpring(0, { mass: 1, stiffness: 100, damping: 20 });
   const rotateX = useTransform(pointerY, (value) => value * -6);
@@ -13,7 +14,14 @@ export default function PixelWorkspace({ paused = false }) {
   const [reduced, setReduced] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const [inView, setInView] = useState(true);
   const [visible, setVisible] = useState(!document.hidden);
+  const [imageReady, setImageReady] = useState(false);
   const running = !paused && !reduced && inView && visible;
+
+  useEffect(() => {
+    if (imgRef.current?.complete && imgRef.current?.naturalWidth > 0) {
+      setImageReady(true);
+    }
+  }, []);
 
   useEffect(() => {
     const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -48,8 +56,18 @@ export default function PixelWorkspace({ paused = false }) {
 
   return <div ref={sceneRef} className="pixel-workspace" data-running={running} onPointerMove={moveDepth} onPointerLeave={resetDepth}>
     <motion.div className="workspace-art" style={{ transform }} aria-hidden="true">
-      <div className="workspace-scene">
-      <img className="workspace-image" src="/images/pixel-workspace.webp" width="960" height="640" alt="" fetchpriority="high" />
+      <div className="workspace-scene" data-image-ready={imageReady}>
+      <img
+        ref={imgRef}
+        className="workspace-image"
+        src="/images/pixel-workspace.webp"
+        width="960"
+        height="640"
+        alt=""
+        decoding="sync"
+        onLoad={() => setImageReady(true)}
+        onError={() => setImageReady(true)}
+      />
       <div className="workspace-screen">
         <div className="screen-code">{[52, 82, 37, 64, 45, 92, 70, 58].map((width, index) => <span className={`screen-code-line code-line-${index}`} key={index}><i /><b style={{ width: `${width}%` }} /></span>)}<span className="monitor-cursor" /></div>
       </div>

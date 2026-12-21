@@ -257,3 +257,27 @@ test('contact copy explains how to recover when clipboard access fails', async (
     else delete navigator.clipboard;
   }
 });
+
+test('avoids duplicating card facts inside expanded case studies and frames portrait screenshots cleanly', () => {
+  const storyBody = container.querySelector('#case-study-9 .case-study-body');
+  const headings = [...storyBody.querySelectorAll('h4')].map((heading) => heading.textContent);
+  expect(headings).toEqual(['Engineering approach', 'A key design choice', 'Review Member A’s implementation']);
+  expect(storyBody.querySelector('.case-study-narrative')).not.toBeNull();
+  expect(storyBody.querySelector('.architecture')).not.toBeNull();
+  const shadowSense = [...container.querySelectorAll('.small-project')].find((card) => card.textContent.includes('ShadowSense'));
+  expect(shadowSense.querySelector('.project-image-contain')).not.toBeNull();
+});
+
+test('lifts the scroll-to-top control above the footer and renders the X brand icon', () => {
+  expect(container.querySelector('.nav-top-scrim')).not.toBeNull();
+  Object.defineProperty(window, 'scrollY', { configurable: true, value: 600 });
+  act(() => window.dispatchEvent(new Event('scroll')));
+  const scrollTopButton = container.querySelector('.scroll-top');
+  expect(scrollTopButton).not.toBeNull();
+  expect(scrollTopButton.dataset.aboveFooter).toBe('true');
+  const xLinks = [...container.querySelectorAll('a[aria-label="X"]')];
+  expect(xLinks).toHaveLength(2);
+  xLinks.forEach((link) => {
+    expect(link.querySelector('svg path')?.getAttribute('d')).toContain('M18.244');
+  });
+});

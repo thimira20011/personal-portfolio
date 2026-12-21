@@ -207,6 +207,7 @@ const portfolioData = {
         link: 'https://github.com/thimira20011/ShadowSense-2026-Aurora',
         repoLabel: 'github.com/thimira20011/ShadowSense-2026-Aurora',
         imageUrl: `${import.meta.env.BASE_URL.slice(0, -1)}/images/project-4.jpeg`,
+        imageFit: 'contain',
       },
       {
         id: 4,

@@ -1,9 +1,22 @@
 import React, { useState, useEffect } from 'react';
 import { EnvelopeIcon, AcademicCapIcon, TrophyIcon, NewspaperIcon } from '@heroicons/react/24/outline';
 import { ArrowTopRightOnSquareIcon } from '@heroicons/react/20/solid';
-import { Github, Linkedin, X, ChevronUp, Globe, Copy, Check, PhoneCall, MessageCircle } from 'lucide-react';
+import { Github, Linkedin, ChevronUp, Globe, Copy, Check, PhoneCall, MessageCircle } from 'lucide-react';
 import { SectionTitle } from './PortfolioSections';
 import useReveal from '../hooks/useReveal';
+
+const XBrandIcon = ({ size = 16, className = '' }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="currentColor"
+    className={className}
+    aria-hidden="true"
+  >
+    <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+  </svg>
+);
 
 const sectionTitles = {
   'Education & Experience': ['03', 'The journey so far', 'Education & engineering experience.'],
@@ -252,83 +265,86 @@ export const Contact = React.memo(({ data, socialLinks, copyToClipboard, copiedT
               <a className="button button-primary contact-primary" href={`mailto:${data.email}`}>Email me<ArrowTopRightOnSquareIcon className="h-4 w-4" aria-hidden="true" /></a>
               <p className="contact-availability"><span className="status-dot" />Open to software engineering internships · Sri Lanka</p>
 
-              <div className="space-y-3">
-                <div className="flex items-center justify-between p-3 rounded-2xl bg-gray-50 dark:bg-gray-700/40 border border-gray-200/50 dark:border-gray-700/50">
+              <div className="space-y-3 contact-details">
+                <div className="contact-detail-row flex items-center justify-between p-3 rounded-2xl">
                   <div className="flex items-center gap-3">
-                    <EnvelopeIcon className="h-5 w-5 text-sky-600 dark:text-sky-400 flex-shrink-0" />
+                    <EnvelopeIcon className="contact-detail-icon h-5 w-5 flex-shrink-0" aria-hidden="true" />
                     <a
                       href={`mailto:${data.email}`}
-                      className="text-xs sm:text-sm font-semibold text-gray-800 dark:text-gray-200 hover:text-sky-600 dark:hover:text-sky-400"
+                      className="contact-detail-link text-xs sm:text-sm font-semibold"
                     >
                       {data.email}
                     </a>
                   </div>
                   <button
                     onClick={() => copyToClipboard(data.email, 'email')}
-                    className="p-1.5 text-gray-500 hover:text-sky-600"
+                    className="contact-copy-button p-1.5"
+                    data-copied={copiedType === 'email'}
                     title="Copy Email"
                     aria-label="Copy email address"
                   >
-                    {copiedType === 'email' ? <Check className="w-4 h-4 text-emerald-500" /> : <Copy className="w-4 h-4" />}
+                    {copiedType === 'email' ? <Check className="w-4 h-4" aria-hidden="true" /> : <Copy className="w-4 h-4" aria-hidden="true" />}
                   </button>
                 </div>
 
-                <div className="flex items-center justify-between p-3 rounded-2xl bg-gray-50 dark:bg-gray-700/40 border border-gray-200/50 dark:border-gray-700/50">
+                <div className="contact-detail-row flex items-center justify-between p-3 rounded-2xl">
                   <div className="flex items-center gap-3">
-                    <PhoneCall className="h-5 w-5 text-sky-600 dark:text-sky-400 flex-shrink-0" />
+                    <PhoneCall className="contact-detail-icon h-5 w-5 flex-shrink-0" aria-hidden="true" />
                     <div className="flex items-center gap-2">
                       <a
                         href={`tel:${data.phone.replace(/[^0-9+]/g, '')}`}
-                        className="text-xs sm:text-sm font-semibold text-gray-800 dark:text-gray-200 hover:text-sky-600 dark:hover:text-sky-400"
+                        className="contact-detail-link text-xs sm:text-sm font-semibold"
                       >
                         {data.phone}
                       </a>
-                      <span className="text-[10px] font-mono font-medium px-2 py-0.5 rounded-full bg-sky-100 dark:bg-sky-900/50 text-sky-700 dark:text-sky-300">
+                      <span className="contact-detail-badge text-[10px] font-mono font-medium px-2 py-0.5 rounded-full">
                         Call
                       </span>
                     </div>
                   </div>
                   <button
                     onClick={() => copyToClipboard(data.phone, 'phone')}
-                    className="p-1.5 text-gray-500 hover:text-sky-600"
+                    className="contact-copy-button p-1.5"
+                    data-copied={copiedType === 'phone'}
                     title="Copy Calling Number"
                     aria-label="Copy phone number"
                   >
-                    {copiedType === 'phone' ? <Check className="w-4 h-4 text-emerald-500" /> : <Copy className="w-4 h-4" />}
+                    {copiedType === 'phone' ? <Check className="w-4 h-4" aria-hidden="true" /> : <Copy className="w-4 h-4" aria-hidden="true" />}
                   </button>
                 </div>
 
-                <div className="flex items-center justify-between p-3 rounded-2xl bg-gray-50 dark:bg-gray-700/40 border border-gray-200/50 dark:border-gray-700/50">
+                <div className="contact-detail-row flex items-center justify-between p-3 rounded-2xl">
                   <div className="flex items-center gap-3">
-                    <MessageCircle className="h-5 w-5 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
+                    <MessageCircle className="contact-detail-icon h-5 w-5 flex-shrink-0" aria-hidden="true" />
                     <div className="flex items-center gap-2">
                       <a
                         href={`https://wa.me/${data.whatsapp.replace(/[^0-9]/g, '')}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-xs sm:text-sm font-semibold text-gray-800 dark:text-gray-200 hover:text-emerald-600 dark:hover:text-emerald-400"
+                        className="contact-detail-link text-xs sm:text-sm font-semibold"
                       >
                         {data.whatsapp}
                       </a>
-                      <span className="text-[10px] font-mono font-medium px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300">
+                      <span className="contact-detail-badge text-[10px] font-mono font-medium px-2 py-0.5 rounded-full">
                         WhatsApp
                       </span>
                     </div>
                   </div>
                   <button
                     onClick={() => copyToClipboard(data.whatsapp, 'whatsapp')}
-                    className="p-1.5 text-gray-500 hover:text-emerald-600"
+                    className="contact-copy-button p-1.5"
+                    data-copied={copiedType === 'whatsapp'}
                     title="Copy WhatsApp Number"
                     aria-label="Copy WhatsApp number"
                   >
-                    {copiedType === 'whatsapp' ? <Check className="w-4 h-4 text-emerald-500" /> : <Copy className="w-4 h-4" />}
+                    {copiedType === 'whatsapp' ? <Check className="w-4 h-4" aria-hidden="true" /> : <Copy className="w-4 h-4" aria-hidden="true" />}
                   </button>
                 </div>
 
-                <div className="flex items-center gap-3 p-3 rounded-2xl bg-gray-50 dark:bg-gray-700/40 border border-gray-200/50 dark:border-gray-700/50">
-                  <Globe className="h-5 w-5 text-sky-600 dark:text-sky-400 flex-shrink-0" />
-                  <span className="text-xs sm:text-sm font-semibold text-gray-800 dark:text-gray-200">
-                    {data.location} · <a href={socialLinks.website} target="_blank" rel="noopener noreferrer" className="text-sky-600 dark:text-sky-400 hover:underline">thimira.tech</a>
+                <div className="contact-detail-row flex items-center gap-3 p-3 rounded-2xl">
+                  <Globe className="contact-detail-icon h-5 w-5 flex-shrink-0" aria-hidden="true" />
+                  <span className="contact-detail-location text-xs sm:text-sm font-semibold">
+                    {data.location} · <a href={socialLinks.website} target="_blank" rel="noopener noreferrer" className="contact-site-link hover:underline">thimira.tech</a>
                   </span>
                 </div>
               </div>
@@ -339,42 +355,42 @@ export const Contact = React.memo(({ data, socialLinks, copyToClipboard, copiedT
                 <h4 className="text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-3">
                   Connect With Me
                 </h4>
-                <div className="flex gap-3">
+                <div className="contact-social-links flex gap-3">
                   <a
                     href={socialLinks.linkedin}
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label="LinkedIn"
-                    className="w-10 h-10 flex items-center justify-center text-gray-500 hover:text-sky-600 dark:text-gray-400 dark:hover:text-sky-400 rounded-full bg-gray-100 dark:bg-gray-700 transition-colors"
+                    className="contact-social-link w-10 h-10 flex items-center justify-center rounded-full transition-colors"
                   >
-                    <Linkedin size={20} />
+                    <Linkedin size={18} aria-hidden="true" />
                   </a>
                   <a
                     href={socialLinks.github}
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label="GitHub"
-                    className="w-10 h-10 flex items-center justify-center text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white rounded-full bg-gray-100 dark:bg-gray-700 transition-colors"
+                    className="contact-social-link w-10 h-10 flex items-center justify-center rounded-full transition-colors"
                   >
-                    <Github size={20} />
+                    <Github size={18} aria-hidden="true" />
                   </a>
                   <a
                     href={socialLinks.medium}
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label="Medium"
-                    className="w-10 h-10 flex items-center justify-center text-gray-500 hover:text-orange-500 dark:text-gray-400 dark:hover:text-orange-400 rounded-full bg-gray-100 dark:bg-gray-700 transition-colors"
+                    className="contact-social-link w-10 h-10 flex items-center justify-center rounded-full transition-colors"
                   >
-                    <NewspaperIcon className="h-5 w-5" />
+                    <NewspaperIcon className="h-[18px] w-[18px]" aria-hidden="true" />
                   </a>
                   <a
                     href={socialLinks.x}
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label="X"
-                    className="w-10 h-10 flex items-center justify-center text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white rounded-full bg-gray-100 dark:bg-gray-700 transition-colors"
+                    className="contact-social-link w-10 h-10 flex items-center justify-center rounded-full transition-colors"
                   >
-                    <X size={20} />
+                    <XBrandIcon size={16} />
                   </a>
                 </div>
               </div>
@@ -480,10 +496,25 @@ export const Contact = React.memo(({ data, socialLinks, copyToClipboard, copiedT
 
 export const ScrollToTop = () => {
   const [isVisible, setIsVisible] = useState(false);
+  const [aboveFooter, setAboveFooter] = useState(false);
+
   useEffect(() => {
-    const toggle = () => setIsVisible(window.pageYOffset > 300);
+    const toggle = () => setIsVisible(window.scrollY > 300);
+    toggle();
     window.addEventListener('scroll', toggle, { passive: true });
     return () => window.removeEventListener('scroll', toggle);
+  }, []);
+
+  useEffect(() => {
+    if (!window.IntersectionObserver) return undefined;
+    const footer = document.querySelector('.portfolio footer');
+    if (!footer) return undefined;
+    const observer = new IntersectionObserver(
+      ([entry]) => setAboveFooter(Boolean(entry?.isIntersecting)),
+      { threshold: 0 }
+    );
+    observer.observe(footer);
+    return () => observer.disconnect();
   }, []);
 
   return (
@@ -492,9 +523,10 @@ export const ScrollToTop = () => {
         <button
           onClick={() => window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })}
           aria-label="Scroll to top"
-          className="scroll-top fixed bottom-6 right-6 z-50 w-11 h-11 flex items-center justify-center rounded-full transition-colors duration-200"
+          data-above-footer={aboveFooter}
+          className="scroll-top fixed bottom-6 right-6 z-50 w-11 h-11 flex items-center justify-center rounded-full"
         >
-          <ChevronUp className="h-5 w-5" />
+          <ChevronUp className="h-5 w-5" aria-hidden="true" />
         </button>
       )}
     </>
@@ -532,7 +564,7 @@ export const Footer = ({ data }) => (
         aria-label="X"
         className="text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors"
       >
-        <X className="h-4 w-4" />
+        <XBrandIcon size={15} />
       </a>
       <a
         href={data.socialLinks.medium}

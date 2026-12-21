@@ -79,27 +79,30 @@ export function PortfolioNav({ isDarkMode, toggleDarkMode, resumes, animationsPa
     <a key={id} href={`#${id}`} aria-current={active === id ? 'location' : undefined} onClick={() => setOpen(false)}>{label}{withIndicator && active === id && <motion.span className="nav-active-indicator" layoutId="current-section" initial={false} transition={document.documentElement.hasAttribute('data-keyboard-navigation') ? { duration: 0 } : { type: 'spring', duration: 0.5, bounce: 0.1 }} aria-hidden="true" />}</a>
   ));
   return (
-    <div className="site-nav-wrap" data-scrolled={scrolled}>
-      <nav className="site-nav" aria-label="Main navigation">
-        <a className="wordmark" href="#home" aria-label="Thimira Niranjaya, home">Thimira<span className="brand-dot">.</span></a>
-        <div className="desktop-links">
-          {links(true)}
-        </div>
-        <div className="nav-actions">
-          <ResumeMenu resumes={resumes} />
-          <button className="icon-button nav-motion-toggle" type="button" onClick={onToggleAnimations} disabled={reducedMotion} aria-label={reducedMotion ? 'Ambient motion reduced by system preference' : animationsPaused ? 'Play ambient animations' : 'Pause ambient animations'} aria-pressed={animationsPaused || !!reducedMotion}>
-            {animationsPaused || reducedMotion ? <Play size={16} aria-hidden="true" /> : <Pause size={16} aria-hidden="true" />}
-          </button>
-          <button className="icon-button" onClick={toggleDarkMode} aria-label={isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'} aria-pressed={isDarkMode}>
-            {isDarkMode ? <Sun size={19} aria-hidden="true" /> : <Moon size={19} aria-hidden="true" />}
-          </button>
-          <button ref={menuRef} className="icon-button menu-button" aria-label={open ? 'Close navigation' : 'Open navigation'} aria-expanded={open} aria-controls="mobile-navigation" onClick={() => setOpen(!open)}>
-            {open ? <X size={21} aria-hidden="true" /> : <Menu size={21} aria-hidden="true" />}
-          </button>
-        </div>
-        {open && <div className="mobile-links" id="mobile-navigation">{links()}<a href="#certifications" onClick={() => setOpen(false)}>Certifications</a>{resumes.map((resume) => <a key={resume.url} href={resume.url} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)}>{resume.label} résumé<ArrowUpRight size={14} aria-hidden="true" /></a>)}</div>}
-      </nav>
-    </div>
+    <>
+      <div className="nav-top-scrim" aria-hidden="true" />
+      <div className="site-nav-wrap" data-scrolled={scrolled}>
+        <nav className="site-nav" aria-label="Main navigation">
+          <a className="wordmark" href="#home" aria-label="Thimira Niranjaya, home">Thimira<span className="brand-dot">.</span></a>
+          <div className="desktop-links">
+            {links(true)}
+          </div>
+          <div className="nav-actions">
+            <ResumeMenu resumes={resumes} />
+            <button className="icon-button nav-motion-toggle" type="button" onClick={onToggleAnimations} disabled={reducedMotion} aria-label={reducedMotion ? 'Ambient motion reduced by system preference' : animationsPaused ? 'Play ambient animations' : 'Pause ambient animations'} aria-pressed={animationsPaused || !!reducedMotion}>
+              {animationsPaused || reducedMotion ? <Play size={16} aria-hidden="true" /> : <Pause size={16} aria-hidden="true" />}
+            </button>
+            <button className="icon-button" onClick={toggleDarkMode} aria-label={isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'} aria-pressed={isDarkMode}>
+              {isDarkMode ? <Sun size={19} aria-hidden="true" /> : <Moon size={19} aria-hidden="true" />}
+            </button>
+            <button ref={menuRef} className="icon-button menu-button" aria-label={open ? 'Close navigation' : 'Open navigation'} aria-expanded={open} aria-controls="mobile-navigation" onClick={() => setOpen(!open)}>
+              {open ? <X size={21} aria-hidden="true" /> : <Menu size={21} aria-hidden="true" />}
+            </button>
+          </div>
+          {open && <div className="mobile-links" id="mobile-navigation">{links()}<a href="#certifications" onClick={() => setOpen(false)}>Certifications</a>{resumes.map((resume) => <a key={resume.url} href={resume.url} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)}>{resume.label} résumé<ArrowUpRight size={14} aria-hidden="true" /></a>)}</div>}
+        </nav>
+      </div>
+    </>
   );
 }
 
@@ -143,9 +146,10 @@ export function PortfolioHero({ data, animationsPaused }) {
   );
 }
 
-function ProjectImage({ project }) {
+function ProjectImage({ project, eager = false }) {
   const [failed, setFailed] = useState(false);
-  return <div className="project-image">{!failed && project.imageUrl ? <img src={project.imageUrl} {...imageProps(project.imageUrl, '(max-width: 767px) calc(100vw - 96px), (max-width: 1100px) calc((100vw - 176px) / 2), 544px')} alt={project.imageAlt || `${projectStories[project.id]?.name || project.title} application screenshot`} loading="lazy" onError={() => setFailed(true)} /> : <div className="project-image-fallback"><Code2 size={38} aria-hidden="true" /><span>{projectStories[project.id]?.name || project.title.split('—')[0]}</span></div>}</div>;
+  const isContain = project.imageFit === 'contain';
+  return <div className={`project-image${isContain ? ' project-image-contain' : ''}`}>{!failed && project.imageUrl ? <img src={project.imageUrl} {...imageProps(project.imageUrl, '(max-width: 767px) calc(100vw - 96px), (max-width: 1100px) calc((100vw - 176px) / 2), 544px')} alt={project.imageAlt || `${projectStories[project.id]?.name || project.title} application screenshot`} loading={eager ? 'eager' : 'lazy'} decoding="async" onError={() => setFailed(true)} /> : <div className="project-image-fallback"><Code2 size={38} aria-hidden="true" /><span>{projectStories[project.id]?.name || project.title.split('—')[0]}</span></div>}</div>;
 }
 
 function ProjectLinks({ project }) {
@@ -196,12 +200,12 @@ export function ProjectCaseStudy({ project, story }) {
     <summary><span>{story ? 'Read the engineering story' : 'Explore the implementation'}</span><ChevronDown size={17} aria-hidden="true" /></summary>
     <div className="case-study-body">
       {story ? <>
-        <div><h4>The problem</h4><p>{story.problem}</p></div>
-        <div><h4>{story.contributionLabel || 'My contribution'}</h4><p>{story.contribution}</p></div>
-        <div><h4>Engineering approach</h4><p>{story.approach}</p></div>
+        <div className="case-study-narrative">
+          <div><h4>Engineering approach</h4><p>{story.approach}</p></div>
+          <div><h4>A key design choice</h4><p>{story.decision}</p></div>
+          <div className="evidence-note"><h4>{story.evidenceLabel}</h4><p>{story.evidence}</p>{story.certificateUrl && <a className="text-link" href={story.certificateUrl} target="_blank" rel="noopener noreferrer">View award certificate (PDF)<ArrowUpRight size={15} aria-hidden="true" /></a>}</div>
+        </div>
         <ArchitectureFlow story={story} projectId={project.id} />
-        <div><h4>A key design choice</h4><p>{story.decision}</p></div>
-        <div className="evidence-note"><h4>{story.evidenceLabel}</h4><p>{story.evidence}</p>{story.certificateUrl && <a className="text-link" href={story.certificateUrl} target="_blank" rel="noopener noreferrer">View award certificate (PDF)<ArrowUpRight size={15} aria-hidden="true" /></a>}</div>
       </> : <><h4>Implementation highlights</h4><ul>{project.bullets?.map((bullet) => <li key={bullet}>{bullet}</li>)}</ul></>}
     </div>
   </details>;
@@ -213,7 +217,7 @@ function SelectedProject({ project, index, flagship }) {
   return <article ref={ref} className={`selected-project ${flagship ? 'flagship-project' : ''}`} data-project={project.id} aria-labelledby={`project-title-${project.id}`}>
     <div className="project-visual">
       {project.id === 4 ? <GreenOpsPreview project={project} /> : <div className="project-preview-frame">
-        <ProjectImage project={project} />
+        <ProjectImage project={project} eager={index < 2} />
       </div>}
     </div>
     <div className="project-content">

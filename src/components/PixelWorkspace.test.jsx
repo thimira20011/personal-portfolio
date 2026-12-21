@@ -83,3 +83,12 @@ test('releases its observer and preference subscription on unmount', () => {
   expect(preference.removeEventListener).toHaveBeenCalledWith('change', motionChanged);
   root = createRoot(container);
 });
+
+test('gates decorative screen overlay until the workspace image finishes loading', () => {
+  act(() => root.render(<PixelWorkspace />));
+  const scene = container.querySelector('.workspace-scene');
+  expect(scene.dataset.imageReady).toBe('false');
+  const img = container.querySelector('.workspace-image');
+  act(() => img.dispatchEvent(new Event('load')));
+  expect(scene.dataset.imageReady).toBe('true');
+});
