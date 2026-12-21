@@ -16,6 +16,7 @@ const navigation = [
 
 const previewChromeMeta = {
   1: { label: 'nearusab.me', live: true },
+  10: { label: 'windows-dynamic-island · v1.4.0 (~8.2 MB)', live: true },
   8: { label: 'gridwalk-ai · recovery console', live: false },
   9: { label: 'ayurflow · staff workspace', live: false },
 };
@@ -266,7 +267,7 @@ const inCategory = (project, filter) => filter === 'All' || (filter === '.NET & 
 
 export function PortfolioProjects({ projects, animationsPaused = false }) {
   const [filter, setFilter] = useState('All');
-  const selected = [1, 8, 4, 9].map((id) => projects.find((project) => project.id === id)).filter(Boolean);
+  const selected = [1, 10, 8, 4, 9].map((id) => projects.find((project) => project.id === id)).filter(Boolean);
   const others = projects.filter((project) => !projectStories[project.id]);
   const filtered = others.filter((project) => inCategory(project, filter));
   return <section id="projects" className="portfolio-section projects-section">

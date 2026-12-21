@@ -36,8 +36,16 @@ test('presents selected projects with internship availability and accurate team 
   expect([...container.querySelectorAll('main > section')].map((section) => section.id)).toEqual(['projects', 'about', 'experience', 'achievements', 'certifications', 'contact']);
   expect(container.querySelectorAll('h1')).toHaveLength(1);
   expect([...container.querySelectorAll('.selected-project h3')].map((title) => title.textContent)).toEqual([
-    expect.stringContaining('NearU'), expect.stringContaining('GridWalk AI'), expect.stringContaining('GreenOps'), expect.stringContaining('AyurFlow'),
+    expect.stringContaining('NearU'),
+    expect.stringContaining('Windows Dynamic Island'),
+    expect.stringContaining('GridWalk AI'),
+    expect.stringContaining('GreenOps'),
+    expect.stringContaining('AyurFlow'),
   ]);
+  const wdi = container.querySelector('#project-title-10').closest('article');
+  expect(wdi.textContent).toContain('Rust');
+  expect(wdi.querySelector('a[href="https://github.com/thimira20011/windows-dynamic-island"]')).not.toBeNull();
+  expect(wdi.querySelector('a[href="https://thimira20011.github.io/windows-dynamic-island/"]')).not.toBeNull();
   expect(container.querySelector('.availability').textContent).toContain('internships');
   expect(container.querySelector('#project-title-8').closest('article').textContent).toContain('Built the AI coordination layer');
   expect(container.querySelector('#project-title-8').closest('article').textContent).toContain('three-member team IGNITE');
@@ -59,7 +67,7 @@ test('filters additional projects without duplicating the selected projects', ()
   expect(container.querySelectorAll('.small-project')).toHaveLength(1);
   act(() => buttons.find((button) => button.textContent === 'All').click());
   expect(container.querySelectorAll('.small-project')).toHaveLength(5);
-  expect(container.querySelectorAll('.selected-project')).toHaveLength(4);
+  expect(container.querySelectorAll('.selected-project')).toHaveLength(5);
 });
 
 test('persists theme changes and restores the preference after mounting again', () => {
@@ -164,7 +172,7 @@ test('preserves all credentials, PDFs, engineering stories, and valid local sect
   expect(newestCredential.textContent).toContain('Nov 23, 2026');
   expect(newestCredential.querySelector('a[href="https://learn.microsoft.com/en-us/users/kandewidanalagethimiraniranjayakee-1770/credentials/7474a8fb5ea6cd44"]')).not.toBeNull();
   expect(newestCredential.querySelector('a[href$="/certificates/github-copilot.pdf"]')).not.toBeNull();
-  expect(container.querySelectorAll('.selected-project .architecture')).toHaveLength(4);
+  expect(container.querySelectorAll('.selected-project .architecture')).toHaveLength(5);
   expect(container.querySelector('a[href="https://coursera.org/verify/56MSHOTEXYNR"]')).not.toBeNull();
   expect(container.querySelector('a[href$="ai-hackathon-2026-first-runner-up.pdf"]')).not.toBeNull();
   expect(container.querySelector('a[href$="ibm-continuous-integration-and-continuous-delivery.pdf"]')).not.toBeNull();
@@ -324,4 +332,20 @@ test('renders browser chrome on web project previews and SVG architecture bluepr
   act(() => diagram.querySelectorAll('button')[2].click());
   expect(diagram.querySelector('.architecture-hop').textContent).toBe('HOP 03 / 04');
   expect(diagram.querySelector('.blueprint-packet-stream')).not.toBeNull();
+});
+
+test('renders the live edge backend band, visitor blueprint map, and launches AI prompts in the console', async () => {
+  const band = container.querySelector('.edge-telemetry-band');
+  expect(band).not.toBeNull();
+  expect(band.querySelector('a[href="https://api.thimira.tech/docs"]')).not.toBeNull();
+  expect(band.querySelector('.edge-map-svg')).not.toBeNull();
+  expect(band.querySelector('.edge-ping-btn')).not.toBeNull();
+
+  const promptChip = band.querySelector('.edge-prompt-chip');
+  await act(async () => {
+    promptChip.click();
+  });
+  const dialog = container.querySelector('[role="dialog"]');
+  expect(dialog).not.toBeNull();
+  expect(dialog.textContent).toContain('ask ');
 });

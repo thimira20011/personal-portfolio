@@ -94,8 +94,12 @@ const portfolioData = {
           ],
         },
         {
-          category: 'Game Development & Systems',
+          category: 'Systems & Game Development',
           items: [
+            'Rust',
+            'Tauri v2',
+            'Win32 / WinRT APIs',
+            'SQLite (WAL)',
             'Godot 4',
             'GDScript',
             'C++',
@@ -142,6 +146,39 @@ const portfolioData = {
         // Captured from the public NearU demo on 2026-11-08.
         imageUrl: `${import.meta.env.BASE_URL.slice(0, -1)}/images/nearu-live.jpg`,
         imageAlt: 'NearU campus platform live demo landing page',
+      },
+      {
+        id: 10,
+        featured: true,
+        category: 'Systems & Desktop Engineering',
+        title: 'Windows Dynamic Island — Native Rust Desktop Hub for Windows 10 & 11',
+        period: 'Dec 2026 – Present',
+        role: 'Creator & Systems Engineer',
+        status: 'Open Source · v1.4.0 Released',
+        description:
+          'Native, zero-Electron Dynamic Island desktop hub for Windows 10 & 11 engineered in Rust and Tauri v2 (~8.2 MB binary) with Win32/WinRT FFI, zero focus theft, smart browser tab protection, WASAPI audio/mixer telemetry, OLED burn-in care, and local-first SQLite WAL persistence.',
+        bullets: [
+          'Architected a #![deny(unsafe_code)] Rust domain core (crates/island-core) with SQLite WAL migrations, activity queueing, synced LRCLIB lyrics, BYOK AI SSE streaming (DPAPI-encrypted keys), and SHA-256 release verification.',
+          'Built a DirectComposition borderless Win32/WinRT shell (windows-rs) with a 3-state WS_EX_NOACTIVATE / WS_EX_TRANSPARENT focus machine that prevents stealing focus from games, browsers, or IDEs.',
+          'Implemented Browser Tab Bar Protection (Smart Dodge, SHAppBarMessage Reserve, Auto-Tuck), 60–240 Hz zero-rerender SVG spring physics, 5 selectable island shapes, and hardware OLED pixel-shift care.',
+          'Integrated SMTC media controls, zero-polling WASAPI volume/per-app mixer callbacks, kernel-event mic/webcam privacy alerts, GetIfTable2 network oscilloscope, OLE drag-and-drop File Shelf, Windows OCR, H.264 screen recorder, and Claude Code / Codex loopback agent hooks.',
+          'Shipped automated GitHub Releases (MSI, NSIS, portable .exe) with a rate-limit-free SHA-256 verified self-updater and an interactive GitHub Pages download site.',
+        ],
+        techStack: [
+          'Rust',
+          'Tauri v2',
+          'Win32 / WinRT',
+          'React 19',
+          'TypeScript',
+          'SQLite WAL',
+          'WASAPI / SMTC',
+        ],
+        link: 'https://github.com/thimira20011/windows-dynamic-island',
+        demoUrl: 'https://thimira20011.github.io/windows-dynamic-island/',
+        demoLabel: 'Download Site',
+        repoLabel: 'github.com/thimira20011/windows-dynamic-island',
+        imageUrl: `${import.meta.env.BASE_URL.slice(0, -1)}/images/windows-dynamic-island.webp`,
+        imageAlt: 'Windows Dynamic Island Liquid Glass Dark Home Hub with wavy media progress, WASAPI volume and mic mute, quick actions grid, app dock, and live network sparkline',
       },
       {
         id: 8,

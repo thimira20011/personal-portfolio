@@ -5,6 +5,8 @@ import { PortfolioAbout, PortfolioCertifications, PortfolioHero, PortfolioNav, P
 import { AchievementsAwards, Contact, ExperienceTimeline, Footer, ScrollToTop } from './components/SupportingSections';
 import AmbientBackground from './components/AmbientBackground';
 import EngineeringConsole from './components/EngineeringConsole';
+import LiveEdgePanel from './components/LiveEdgePanel';
+import { brewCoffeeRemote, fetchCoffee } from './services/portfolioApi';
 import './lively.css';
 import { MotionConfig } from 'motion/react';
 
@@ -22,6 +24,7 @@ export default function App() {
   const copyReset = useRef(null);
   const [animationsPaused, setAnimationsPaused] = useState(false);
   const [consoleOpen, setConsoleOpen] = useState(false);
+  const [initialConsoleCommand, setInitialConsoleCommand] = useState('');
   const [coffeeCount, setCoffeeCount] = useState(() => {
     try {
       const stored = parseInt(localStorage.getItem('portfolio_coffee_count') || '0', 10);
@@ -30,6 +33,20 @@ export default function App() {
       return 0;
     }
   });
+
+  useEffect(() => {
+    let active = true;
+    fetchCoffee().then((res) => {
+      if (active && res.ok && typeof res.data?.count === 'number') {
+        setCoffeeCount((prev) => {
+          const synced = Math.max(prev, res.data.count);
+          try { localStorage.setItem('portfolio_coffee_count', String(synced)); } catch { /* Ignore storage failures. */ }
+          return synced;
+        });
+      }
+    });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     const page = document.documentElement;
@@ -66,12 +83,23 @@ export default function App() {
 
   const toggleDarkMode = useCallback(() => setIsDarkMode((value) => !value), []);
 
+  const openConsoleWith = useCallback((cmd = '') => {
+    if (cmd) setInitialConsoleCommand(cmd);
+    setConsoleOpen(true);
+  }, []);
+
   const brewCoffee = useCallback(() => {
     let nextValue = 1;
     setCoffeeCount((prev) => {
       nextValue = prev + 1;
       try { localStorage.setItem('portfolio_coffee_count', String(nextValue)); } catch { /* Ignore storage failures. */ }
       return nextValue;
+    });
+    brewCoffeeRemote().then((res) => {
+      if (res.ok && typeof res.data?.count === 'number') {
+        setCoffeeCount(res.data.count);
+        try { localStorage.setItem('portfolio_coffee_count', String(res.data.count)); } catch { /* Ignore storage failures. */ }
+      }
     });
     return nextValue;
   }, []);
@@ -104,7 +132,7 @@ export default function App() {
         resumes={portfolioData.resumes}
         animationsPaused={animationsPaused}
         onToggleAnimations={() => setAnimationsPaused((value) => !value)}
-        onOpenConsole={() => setConsoleOpen(true)}
+        onOpenConsole={() => openConsoleWith('')}
       />
       <main id="main-content" className="page-container" tabIndex={-1}>
         <PortfolioHero
@@ -112,7 +140,7 @@ export default function App() {
           animationsPaused={animationsPaused}
           isDarkMode={isDarkMode}
           onToggleTheme={toggleDarkMode}
-          onOpenConsole={() => setConsoleOpen(true)}
+          onOpenConsole={() => openConsoleWith('')}
           coffeeCount={coffeeCount}
           onBrewCoffee={brewCoffee}
         />
@@ -123,10 +151,15 @@ export default function App() {
         <PortfolioCertifications data={portfolioData.certifications} />
         <Contact data={portfolioData.contact} socialLinks={portfolioData.socialLinks} copyToClipboard={copyToClipboard} copiedType={copiedType} copyFeedback={copyFeedback} />
       </main>
-      <div className="page-container"><Footer data={portfolioData} onOpenConsole={() => setConsoleOpen(true)} /></div>
+      <div className="page-container">
+        <LiveEdgePanel coffeeCount={coffeeCount} onAskPrompt={openConsoleWith} />
+        <Footer data={portfolioData} onOpenConsole={() => openConsoleWith('')} />
+      </div>
       <ScrollToTop />
       <EngineeringConsole
         open={consoleOpen}
+        initialCommand={initialConsoleCommand}
+        onClearInitialCommand={() => setInitialConsoleCommand('')}
         onClose={() => setConsoleOpen(false)}
         data={portfolioData}
         isDarkMode={isDarkMode}

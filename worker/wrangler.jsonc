@@ -1,0 +1,45 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "thimira-portfolio-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-21",
+  "compatibility_flags": ["nodejs_compat"],
+  "upload_source_maps": true,
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.1
+    }
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "thimira-portfolio-db",
+      "database_id": "08ec076b-f418-4f6f-a139-6759fc92b3c1"
+    }
+  ],
+  "ai": {
+    "binding": "AI"
+  },
+  "routes": [
+    {
+      "pattern": "api.thimira.tech",
+      "custom_domain": true
+    }
+  ],
+  "triggers": {
+    "crons": ["0 */6 * * *"]
+  },
+  "vars": {
+    "ALLOWED_ORIGINS": "https://www.thimira.tech,https://thimira.tech,http://localhost:3000,http://127.0.0.1:3000,http://127.0.0.1:4173",
+    "GITHUB_USERNAME": "thimira20011",
+    "MEDIUM_USERNAME": "tnirajaya2001",
+    "DEMO_PROBE_URL": "https://nearusab.me",
+    "AI_MODEL": "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+  }
+}

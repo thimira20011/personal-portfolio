@@ -1,5 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, Coffee, FileText, Moon, Sun, Terminal, X } from 'lucide-react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowUpRight, Coffee, FileText, Moon, Sparkles, Sun, Terminal, X } from 'lucide-react';
+import { API_DOCS_URL, askPortfolioAI, fetchActivity, fetchHealth } from '../services/portfolioApi';
 
 function getColomboTime() {
   try {
@@ -14,10 +15,12 @@ function getColomboTime() {
   }
 }
 
-const QUICK_COMMANDS = ['whoami', 'projects', 'stack', 'resume', 'coffee', 'ping', 'contact'];
+const QUICK_COMMANDS = ['whoami', 'projects', 'stack', 'activity', 'ask', 'resume', 'coffee', 'ping', 'contact'];
 
 export default function EngineeringConsole({
   open,
+  initialCommand,
+  onClearInitialCommand,
   onClose,
   data,
   isDarkMode,
@@ -31,13 +34,346 @@ export default function EngineeringConsole({
   const [command, setCommand] = useState('');
   const [history, setHistory] = useState([]);
   const [historyCursor, setHistoryCursor] = useState(-1);
+  const [busy, setBusy] = useState(false);
   const [entries, setEntries] = useState(() => [
     {
       id: 'welcome',
       kind: 'system',
-      text: 'Thimira Niranjaya — Engineering Console v2.0. Type "help" or pick a quick command below.',
+      text: 'Thimira Niranjaya — Engineering Console v3.0 (connected to api.thimira.tech). Type "help", "ask <question>", or pick a quick command.',
     },
   ]);
+
+  const jumpTo = useCallback(
+    (id) => {
+      onClose();
+      setTimeout(() => {
+        document.getElementById(id)?.scrollIntoView({
+          behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+        });
+      }, 40);
+    },
+    [onClose]
+  );
+
+  const execute = useCallback(
+    async (rawInput) => {
+      const trimmed = rawInput.trim();
+      if (!trimmed) return;
+      const normalized = trimmed.toLowerCase();
+      const idBase = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+
+      setHistory((prev) => [trimmed, ...prev.slice(0, 19)]);
+      setHistoryCursor(-1);
+      setCommand('');
+
+      if (normalized === 'clear') {
+        setEntries([]);
+        return;
+      }
+
+      const promptEntry = { id: `cmd-${idBase}`, kind: 'command', text: trimmed };
+
+      if (normalized === 'help' || normalized === '?') {
+        setEntries((prev) => [
+          ...prev,
+          promptEntry,
+          {
+            id: `res-${idBase}`,
+            kind: 'list',
+            heading: 'Available commands',
+            items: [
+              ['whoami', 'Background, focus areas, and live Sri Lanka time'],
+              ['projects', 'Jump directly to flagship engineering case studies'],
+              ['stack', 'Core backend, cloud, database, and AI toolkit'],
+              ['activity', 'Fetch live cached GitHub pushes & Medium RSS articles'],
+              ['ask <q>', 'Ask Workers AI (LLaMA 3.3 70B) about Thimira’s work'],
+              ['resume', 'Open Software Engineering or DevOps PDF résumés'],
+              ['coffee', 'Brew a fresh global cup on Cloudflare D1'],
+              ['theme', 'Switch between dark and light desk lighting'],
+              ['ping', 'Probe live Cloudflare Worker health, D1 latency & NearU'],
+              ['contact', 'Copy email address or jump to contact form'],
+              ['clear', 'Clear console output'],
+            ],
+          },
+        ]);
+        return;
+      }
+
+      if (normalized === 'whoami') {
+        setEntries((prev) => [
+          ...prev,
+          promptEntry,
+          {
+            id: `res-${idBase}`,
+            kind: 'text',
+            lines: [
+              `${data.name} — ${data.title}`,
+              'Information Systems undergraduate @ Sabaragamuwa University of Sri Lanka (SUSL).',
+              `Location: ${data.contact.location} · Local time: ${getColomboTime()} (UTC+5:30)`,
+              'Status: Available for software engineering internships (Backend · Cloud · AI).',
+            ],
+          },
+        ]);
+        return;
+      }
+
+      if (normalized === 'projects' || normalized === 'work') {
+        const flagshipIds = [1, 10, 8, 4, 9];
+        const featured = flagshipIds
+          .map((id) => data.projects.find((p) => p.id === id))
+          .filter(Boolean);
+        setEntries((prev) => [
+          ...prev,
+          promptEntry,
+          { id: `res-${idBase}`, kind: 'projects', projects: featured },
+        ]);
+        return;
+      }
+
+      if (normalized === 'stack' || normalized === 'skills') {
+        setEntries((prev) => [
+          ...prev,
+          promptEntry,
+          {
+            id: `res-${idBase}`,
+            kind: 'list',
+            heading: 'Core engineering stack',
+            items: [
+              ['Backend', '.NET 10, ASP.NET Core, CQRS/MediatR, SignalR, Go/Gin'],
+              ['Systems', 'Rust, Tauri v2, Win32/WinRT FFI, SQLite WAL'],
+              ['Cloud/Ops', 'AWS (ECS Fargate, VPC, RDS, ALB, CloudWatch), Cloudflare Workers, Docker'],
+              ['Data', 'PostgreSQL, PostGIS (Spatial), Redis (Pub/Sub & Cache), Cloudflare D1'],
+              ['AI & UI', 'Jac/Jaseci Multi-Agent Systems, Workers AI, React 18/19, Next.js, TypeScript'],
+            ],
+          },
+        ]);
+        return;
+      }
+
+      if (normalized.startsWith('resume') || normalized === 'cv') {
+        setEntries((prev) => [
+          ...prev,
+          promptEntry,
+          { id: `res-${idBase}`, kind: 'resumes', resumes: data.resumes },
+        ]);
+        return;
+      }
+
+      if (normalized === 'coffee' || normalized === 'brew') {
+        const nextCount = onBrewCoffee ? onBrewCoffee() : coffeeCount + 1;
+        setEntries((prev) => [
+          ...prev,
+          promptEntry,
+          {
+            id: `res-${idBase}`,
+            kind: 'text',
+            lines: [`Fresh cup poured on the desk. Counter synced: ${nextCount} ${nextCount === 1 ? 'cup' : 'cups'} brewed.`],
+          },
+        ]);
+        return;
+      }
+
+      if (normalized === 'theme') {
+        onToggleTheme?.();
+        setEntries((prev) => [
+          ...prev,
+          promptEntry,
+          {
+            id: `res-${idBase}`,
+            kind: 'text',
+            lines: [`Desk lighting switched to ${isDarkMode ? 'light' : 'dark'} mode.`],
+          },
+        ]);
+        return;
+      }
+
+      if (normalized === 'contact' || normalized === 'email') {
+        onCopyEmail?.();
+        setEntries((prev) => [
+          ...prev,
+          promptEntry,
+          { id: `res-${idBase}`, kind: 'contact', email: data.contact.email },
+        ]);
+        return;
+      }
+
+      if (normalized === 'ping' || normalized === 'status') {
+        const pendingId = `res-${idBase}`;
+        setEntries((prev) => [
+          ...prev,
+          promptEntry,
+          { id: pendingId, kind: 'system', text: 'Probing https://api.thimira.tech/api/health ...' },
+        ]);
+        setBusy(true);
+        const start = performance.now();
+        const res = await fetchHealth();
+        const rtt = Math.max(1, Math.round(performance.now() - start));
+        setBusy(false);
+
+        const nextEntry =
+          res.ok && res.data
+            ? {
+                id: pendingId,
+                kind: 'text',
+                lines: [
+                  `PING api.thimira.tech — 200 OK (${rtt}ms round-trip · PoP: ${res.data.edge?.colo || 'EDGE'})`,
+                  `Cloudflare D1: ${res.data.database?.ok ? 'healthy' : 'degraded'} (${res.data.database?.latencyMs ?? '?'}ms) · Coffee total: ${res.data.desk?.coffeeCount ?? coffeeCount}`,
+                  res.data.demo
+                    ? `NearU demo (${res.data.demo.url}): ${res.data.demo.ok ? `HTTP ${res.data.demo.status} (${res.data.demo.latencyMs}ms)` : 'unreachable'}`
+                    : `Local desk clock: ${getColomboTime()} UTC+5:30`,
+                  `OpenAPI Docs: ${API_DOCS_URL}`,
+                ],
+              }
+            : {
+                id: pendingId,
+                kind: 'text',
+                lines: [
+                  `PING www.thimira.tech — UI OK (${rtt}ms) · Edge API currently offline or propagating.`,
+                  `Runtime: React 18 + Vite 8 · Theme: ${isDarkMode ? 'dark' : 'light'} · Desk clock: ${getColomboTime()} UTC+5:30`,
+                ],
+              };
+
+        setEntries((prev) => prev.map((e) => (e.id === pendingId ? nextEntry : e)));
+        return;
+      }
+
+      if (normalized === 'activity' || normalized === 'github' || normalized === 'medium') {
+        const pendingId = `res-${idBase}`;
+        setEntries((prev) => [
+          ...prev,
+          promptEntry,
+          { id: pendingId, kind: 'system', text: 'Fetching cached GitHub & Medium feed from api.thimira.tech ...' },
+        ]);
+        setBusy(true);
+        const res = await fetchActivity();
+        setBusy(false);
+
+        if (res.ok && res.data) {
+          const items = [];
+          if (res.data.github?.latestPush) {
+            items.push([
+              'GitHub Push',
+              `${res.data.github.latestPush.repo} — "${res.data.github.latestPush.message}"`,
+            ]);
+          }
+          if (res.data.github?.publicRepos != null) {
+            items.push([
+              'GitHub Stats',
+              `${res.data.github.publicRepos} public repos · ${res.data.github.followers ?? 0} followers (cache: ${res.data.cache || 'd1'})`,
+            ]);
+          }
+          (res.data.medium?.articles || []).slice(0, 3).forEach((art, idx) => {
+            items.push([`Medium #${idx + 1}`, art.title]);
+          });
+          setEntries((prev) =>
+            prev.map((e) =>
+              e.id === pendingId
+                ? { id: pendingId, kind: 'list', heading: 'Live cached engineering activity', items }
+                : e
+            )
+          );
+        } else {
+          setEntries((prev) =>
+            prev.map((e) =>
+              e.id === pendingId
+                ? {
+                    id: pendingId,
+                    kind: 'text',
+                    lines: [
+                      'Live edge activity feed unavailable right now (DNS may still be propagating).',
+                      `GitHub: ${data.socialLinks.github} · Medium: ${data.socialLinks.medium}`,
+                    ],
+                  }
+                : e
+            )
+          );
+        }
+        return;
+      }
+
+      if (normalized === 'ask') {
+        setCommand('ask ');
+        inputRef.current?.focus();
+        setEntries((prev) => [
+          ...prev,
+          promptEntry,
+          {
+            id: `res-${idBase}`,
+            kind: 'text',
+            lines: [
+              'Ask anything grounded in Thimira’s projects, stack, or résumés. Examples:',
+              '  ask What did Thimira build on NearU?',
+              '  ask Compare his backend and DevOps experience',
+            ],
+          },
+        ]);
+        return;
+      }
+
+      if (normalized.startsWith('ask ')) {
+        const question = trimmed.slice(4).trim();
+        if (question.length < 3) {
+          setEntries((prev) => [
+            ...prev,
+            promptEntry,
+            { id: `res-${idBase}`, kind: 'error', text: 'Please include a question after "ask".' },
+          ]);
+          return;
+        }
+        const pendingId = `res-${idBase}`;
+        setEntries((prev) => [
+          ...prev,
+          promptEntry,
+          { id: pendingId, kind: 'system', text: 'Querying Cloudflare Workers AI (LLaMA 3.3 70B) ...' },
+        ]);
+        setBusy(true);
+        const res = await askPortfolioAI(question);
+        setBusy(false);
+
+        if (res.ok && res.data?.answer) {
+          setEntries((prev) =>
+            prev.map((e) =>
+              e.id === pendingId
+                ? {
+                    id: pendingId,
+                    kind: 'ai',
+                    answer: res.data.answer,
+                    model: res.data.model,
+                    citations: res.data.citations || [],
+                  }
+                : e
+            )
+          );
+        } else {
+          setEntries((prev) =>
+            prev.map((e) =>
+              e.id === pendingId
+                ? {
+                    id: pendingId,
+                    kind: 'error',
+                    text:
+                      res.data?.error ||
+                      'Workers AI endpoint is currently unreachable. Try "projects", "stack", or "resume".',
+                  }
+                : e
+            )
+          );
+        }
+        return;
+      }
+
+      setEntries((prev) => [
+        ...prev,
+        promptEntry,
+        {
+          id: `res-${idBase}`,
+          kind: 'error',
+          text: `Command not found: "${trimmed}". Type "help" or "ask <question>".`,
+        },
+      ]);
+    },
+    [coffeeCount, data, isDarkMode, onBrewCoffee, onCopyEmail, onToggleTheme]
+  );
 
   useEffect(() => {
     if (!open) return undefined;
@@ -60,139 +396,19 @@ export default function EngineeringConsole({
   }, [open, onClose]);
 
   useEffect(() => {
+    if (open && initialCommand) {
+      execute(initialCommand);
+      onClearInitialCommand?.();
+    }
+  }, [open, initialCommand, execute, onClearInitialCommand]);
+
+  useEffect(() => {
     if (outputRef.current) {
       outputRef.current.scrollTop = outputRef.current.scrollHeight;
     }
   }, [entries, open]);
 
   if (!open) return null;
-
-  const jumpTo = (id) => {
-    onClose();
-    setTimeout(() => {
-      document.getElementById(id)?.scrollIntoView({
-        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
-      });
-    }, 40);
-  };
-
-  const execute = (rawInput) => {
-    const trimmed = rawInput.trim();
-    if (!trimmed) return;
-    const normalized = trimmed.toLowerCase();
-    const idBase = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-
-    setHistory((prev) => [trimmed, ...prev.slice(0, 19)]);
-    setHistoryCursor(-1);
-    setCommand('');
-
-    if (normalized === 'clear') {
-      setEntries([]);
-      return;
-    }
-
-    const promptEntry = { id: `cmd-${idBase}`, kind: 'command', text: trimmed };
-    let responseEntry;
-
-    if (normalized === 'help' || normalized === '?') {
-      responseEntry = {
-        id: `res-${idBase}`,
-        kind: 'list',
-        heading: 'Available commands',
-        items: [
-          ['whoami', 'Background, focus areas, and live Sri Lanka time'],
-          ['projects', 'Jump directly to flagship engineering case studies'],
-          ['stack', 'Core backend, cloud, database, and AI toolkit'],
-          ['resume', 'Open Software Engineering or DevOps PDF résumés'],
-          ['coffee', 'Brew a fresh cup on the hero pixel desk'],
-          ['theme', 'Switch between dark and light desk lighting'],
-          ['ping', 'Check portfolio runtime & local timezone status'],
-          ['contact', 'Copy email address or jump to contact form'],
-          ['clear', 'Clear console output'],
-        ],
-      };
-    } else if (normalized === 'whoami') {
-      responseEntry = {
-        id: `res-${idBase}`,
-        kind: 'text',
-        lines: [
-          `${data.name} — ${data.title}`,
-          'Information Systems undergraduate @ Sabaragamuwa University of Sri Lanka (SUSL).',
-          `Location: ${data.contact.location} · Local time: ${getColomboTime()} (UTC+5:30)`,
-          'Status: Available for software engineering internships (Backend · Cloud · AI).',
-        ],
-      };
-    } else if (normalized === 'projects' || normalized === 'work') {
-      const flagshipIds = [1, 8, 4, 9];
-      const featured = flagshipIds
-        .map((id) => data.projects.find((p) => p.id === id))
-        .filter(Boolean);
-      responseEntry = {
-        id: `res-${idBase}`,
-        kind: 'projects',
-        projects: featured,
-      };
-    } else if (normalized === 'stack' || normalized === 'skills') {
-      responseEntry = {
-        id: `res-${idBase}`,
-        kind: 'list',
-        heading: 'Core engineering stack',
-        items: [
-          ['Backend', '.NET 10, ASP.NET Core, CQRS/MediatR, SignalR, Go/Gin'],
-          ['Cloud/Ops', 'AWS (ECS Fargate, VPC, RDS, ALB, CloudWatch), Docker, CI/CD'],
-          ['Data', 'PostgreSQL, PostGIS (Spatial), Redis (Pub/Sub & Cache), EF Core'],
-          ['AI & UI', 'Jac/Jaseci Multi-Agent Systems, React 18, Next.js, TypeScript'],
-        ],
-      };
-    } else if (normalized.startsWith('resume') || normalized === 'cv') {
-      responseEntry = {
-        id: `res-${idBase}`,
-        kind: 'resumes',
-        resumes: data.resumes,
-      };
-    } else if (normalized === 'coffee' || normalized === 'brew') {
-      const nextCount = onBrewCoffee ? onBrewCoffee() : coffeeCount + 1;
-      responseEntry = {
-        id: `res-${idBase}`,
-        kind: 'text',
-        lines: [`Fresh cup poured on the desk. Session counter: ${nextCount} ${nextCount === 1 ? 'cup' : 'cups'} brewed.`],
-      };
-    } else if (normalized === 'theme') {
-      onToggleTheme?.();
-      responseEntry = {
-        id: `res-${idBase}`,
-        kind: 'text',
-        lines: [`Desk lighting switched to ${isDarkMode ? 'light' : 'dark'} mode.`],
-      };
-    } else if (normalized === 'ping' || normalized === 'status') {
-      const start = performance.now();
-      const elapsed = Math.max(1, Math.round((performance.now() - start + 0.4) * 10) / 10);
-      responseEntry = {
-        id: `res-${idBase}`,
-        kind: 'text',
-        lines: [
-          `PING www.thimira.tech — 200 OK (${elapsed}ms UI tick)`,
-          `Runtime: React 18 + Vite 8 · Theme: ${isDarkMode ? 'dark' : 'light'} · Local desk clock: ${getColomboTime()} UTC+5:30`,
-          'Note: Ready for Phase 3 live /api/health & Redis telemetry integration.',
-        ],
-      };
-    } else if (normalized === 'contact' || normalized === 'email') {
-      onCopyEmail?.();
-      responseEntry = {
-        id: `res-${idBase}`,
-        kind: 'contact',
-        email: data.contact.email,
-      };
-    } else {
-      responseEntry = {
-        id: `res-${idBase}`,
-        kind: 'error',
-        text: `Command not found: "${trimmed}". Type "help" or click one of the quick commands above.`,
-      };
-    }
-
-    setEntries((prev) => [...prev, promptEntry, responseEntry]);
-  };
 
   const handleKeyDown = (event) => {
     if (event.key === 'ArrowUp' && history.length) {
@@ -265,6 +481,7 @@ export default function EngineeringConsole({
               key={cmd}
               type="button"
               className="console-chip mono-meta"
+              disabled={busy}
               onClick={() => execute(cmd)}
             >
               {cmd}
@@ -304,6 +521,44 @@ export default function EngineeringConsole({
                       {line}
                     </p>
                   ))}
+                </div>
+              );
+            }
+            if (entry.kind === 'ai') {
+              return (
+                <div key={entry.id} className="console-block console-ai-reply">
+                  <p className="console-heading mono-meta">
+                    <Sparkles size={12} aria-hidden="true" /> Workers AI · {entry.model}
+                  </p>
+                  <p className="console-ai-text">{entry.answer}</p>
+                  {entry.citations?.length > 0 && (
+                    <div className="console-citations">
+                      {entry.citations.map((cite) =>
+                        cite.external ? (
+                          <a
+                            key={cite.target}
+                            href={cite.target}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="console-cite-pill mono-meta"
+                          >
+                            {cite.label}
+                            <ArrowUpRight size={12} aria-hidden="true" />
+                          </a>
+                        ) : (
+                          <button
+                            key={cite.target}
+                            type="button"
+                            className="console-cite-pill mono-meta"
+                            onClick={() => jumpTo(cite.target.replace(/^#/, ''))}
+                          >
+                            {cite.label}
+                            <ArrowUpRight size={12} aria-hidden="true" />
+                          </button>
+                        )
+                      )}
+                    </div>
+                  )}
                 </div>
               );
             }
@@ -412,7 +667,8 @@ export default function EngineeringConsole({
             value={command}
             onChange={(event) => setCommand(event.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Type help, projects, stack, coffee..."
+            disabled={busy}
+            placeholder="Type help, activity, ask <question>..."
             aria-label="Engineering console command"
             autoComplete="off"
             spellCheck="false"
