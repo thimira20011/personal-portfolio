@@ -1,11 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowUpRight, BarChart3, Check, ChevronDown, Cloud, Code2, Database, ExternalLink, FileText, Github, Linkedin, MapPin, Menu, Moon, Network, Pause, Play, Sun, Terminal, Trophy, X } from 'lucide-react';
+import { ArrowDown, ArrowUpRight, BarChart3, Check, ChevronDown, Cloud, Code2, Database, ExternalLink, FileText, Github, Linkedin, MapPin, Menu, Moon, Network, Sun, Terminal, Trophy, X } from 'lucide-react';
 import { projectStories } from '../data/projectStories';
 import useReveal from '../hooks/useReveal';
 import imageProps from '../data/imageProps';
 import HeroWorkbench from './HeroWorkbench';
 import ArchitectureBlueprint from './ArchitectureBlueprint';
-import { motion, useReducedMotion } from 'motion/react';
+import { motion } from 'motion/react';
 
 const navigation = [
   { id: 'projects', label: 'Work' },
@@ -50,12 +50,11 @@ function ResumeMenu({ resumes }) {
   </details>;
 }
 
-export function PortfolioNav({ isDarkMode, toggleDarkMode, resumes, animationsPaused, onToggleAnimations, onOpenConsole }) {
+export function PortfolioNav({ isDarkMode, toggleDarkMode, resumes, onOpenConsole }) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState('');
   const [scrolled, setScrolled] = useState(false);
   const menuRef = useRef(null);
-  const reducedMotion = useReducedMotion();
   useEffect(() => {
     const update = () => setScrolled(window.scrollY > 32);
     update();
@@ -108,9 +107,6 @@ export function PortfolioNav({ isDarkMode, toggleDarkMode, resumes, animationsPa
                 <Terminal size={16} aria-hidden="true" />
               </button>
             )}
-            <button className="icon-button nav-motion-toggle" type="button" onClick={onToggleAnimations} disabled={reducedMotion} aria-label={reducedMotion ? 'Ambient motion reduced by system preference' : animationsPaused ? 'Play ambient animations' : 'Pause ambient animations'} aria-pressed={animationsPaused || !!reducedMotion}>
-              {animationsPaused || reducedMotion ? <Play size={16} aria-hidden="true" /> : <Pause size={16} aria-hidden="true" />}
-            </button>
             <button className="icon-button" onClick={toggleDarkMode} aria-label={isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'} aria-pressed={isDarkMode}>
               {isDarkMode ? <Sun size={19} aria-hidden="true" /> : <Moon size={19} aria-hidden="true" />}
             </button>
@@ -136,7 +132,6 @@ export function SectionTitle({ title, description }) {
 
 export function PortfolioHero({
   data,
-  animationsPaused,
   isDarkMode,
   onToggleTheme,
   onOpenConsole,
@@ -167,7 +162,6 @@ export function PortfolioHero({
       <div className="hero-visual">
         <HeroWorkbench
           data={data}
-          paused={animationsPaused}
           isDarkMode={isDarkMode}
           onToggleTheme={onToggleTheme}
           onOpenConsole={onOpenConsole}
@@ -222,7 +216,7 @@ function GreenOpsPreview({ project }) {
   </div>;
 }
 
-export function ProjectCaseStudy({ project, story, animationsPaused = false }) {
+export function ProjectCaseStudy({ project, story }) {
   return <details className="case-study" id={`case-study-${project.id}`}>
     <summary><span>{story ? 'Read the engineering story' : 'Explore the implementation'}</span><ChevronDown size={17} aria-hidden="true" /></summary>
     <div className="case-study-body">
@@ -232,13 +226,13 @@ export function ProjectCaseStudy({ project, story, animationsPaused = false }) {
           <div><h4>A key design choice</h4><p>{story.decision}</p></div>
           <div className="evidence-note"><h4>{story.evidenceLabel}</h4><p>{story.evidence}</p>{story.certificateUrl && <a className="text-link" href={story.certificateUrl} target="_blank" rel="noopener noreferrer">View award certificate (PDF)<ArrowUpRight size={15} aria-hidden="true" /></a>}</div>
         </div>
-        <ArchitectureBlueprint story={story} projectId={project.id} paused={animationsPaused} />
+        <ArchitectureBlueprint story={story} projectId={project.id} />
       </> : <><h4>Implementation highlights</h4><ul>{project.bullets?.map((bullet) => <li key={bullet}>{bullet}</li>)}</ul></>}
     </div>
   </details>;
 }
 
-function SelectedProject({ project, index, flagship, animationsPaused }) {
+function SelectedProject({ project, index, flagship }) {
   const story = projectStories[project.id];
   const ref = useReveal(index * 60);
   const chrome = previewChromeMeta[project.id];
@@ -275,21 +269,21 @@ function SelectedProject({ project, index, flagship, animationsPaused }) {
       <div className="tech-list" aria-label="Technologies">{project.techStack.slice(0, flagship ? 7 : 4).map((tech) => <span key={tech}>{tech}</span>)}</div>
       <ProjectLinks project={project} />
     </div>
-    <ProjectCaseStudy project={project} story={story} animationsPaused={animationsPaused} />
+    <ProjectCaseStudy project={project} story={story} />
   </article>;
 }
 
 const categoryFilters = ['All', '.NET & Cloud', 'AI & Security', 'Web & Game'];
 const inCategory = (project, filter) => filter === 'All' || (filter === '.NET & Cloud' ? ['.NET & Distributed Systems', 'Cloud & DevOps'].includes(project.category) : filter === 'Web & Game' ? ['Game Engineering', 'Full-Stack Web', 'Java Application'].includes(project.category) : project.category === filter);
 
-export function PortfolioProjects({ projects, animationsPaused = false }) {
+export function PortfolioProjects({ projects }) {
   const [filter, setFilter] = useState('All');
   const selected = [1, 10, 8, 4, 9].map((id) => projects.find((project) => project.id === id)).filter(Boolean);
   const others = projects.filter((project) => !projectStories[project.id]);
   const filtered = others.filter((project) => inCategory(project, filter));
   return <section id="projects" className="portfolio-section projects-section">
     <SectionTitle title="Selected engineering work." description="Real-time backends, agentic AI, and cloud infrastructure. Explore what I built, the decisions behind it, and the code." />
-    <div className="selected-projects">{selected.map((project, index) => <SelectedProject key={project.id} project={project} index={index} flagship={index === 0} animationsPaused={animationsPaused} />)}</div>
+    <div className="selected-projects">{selected.map((project, index) => <SelectedProject key={project.id} project={project} index={index} flagship={index === 0} />)}</div>
     <details className="more-projects">
       <summary><span>More projects <span className="count-badge mono-meta">{others.length}</span></span><span className="expand-label">Explore the rest<ChevronDown size={18} aria-hidden="true" /></span></summary>
       <div className="project-filters" role="group" aria-label="Filter additional projects">{categoryFilters.map((category) => <button key={category} type="button" aria-pressed={filter === category} onClick={() => setFilter(category)}>{category}</button>)}</div>

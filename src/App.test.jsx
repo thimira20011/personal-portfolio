@@ -139,21 +139,20 @@ test('clears stale navigation highlighting when Home enters the active reading a
   expect(container.querySelector('.desktop-links [aria-current]')).toBeNull();
 });
 
-test('one ambient motion control pauses both the workspace and the page background', () => {
-  vi.spyOn(document, 'hidden', 'get').mockReturnValue(false);
+test('suspends ambient motion automatically when the tab is hidden without cluttering the navbar', () => {
+  expect(container.querySelector('.nav-motion-toggle')).toBeNull();
+  const hiddenSpy = vi.spyOn(document, 'hidden', 'get').mockReturnValue(false);
   act(() => document.dispatchEvent(new Event('visibilitychange')));
   expect(container.querySelector('.ambient-background').dataset.running).toBe('true');
-  expect(container.querySelector('#home [aria-label*="ambient"]')).toBeNull();
-  act(() => container.querySelector('.nav-motion-toggle').click());
+  expect(container.querySelector('.hero-workbench').dataset.running).toBe('true');
+  hiddenSpy.mockReturnValue(true);
+  act(() => document.dispatchEvent(new Event('visibilitychange')));
   expect(container.querySelector('.ambient-background').dataset.running).toBe('false');
   expect(container.querySelector('.hero-workbench').dataset.running).toBe('false');
-  expect(container.querySelector('.architecture').dataset.paused).toBe('true');
-  expect(container.querySelector('.nav-motion-toggle').getAttribute('aria-pressed')).toBe('true');
-  act(() => container.querySelector('.nav-motion-toggle').click());
+  hiddenSpy.mockReturnValue(false);
+  act(() => document.dispatchEvent(new Event('visibilitychange')));
   expect(container.querySelector('.ambient-background').dataset.running).toBe('true');
-  act(() => container.querySelector('.nav-motion-toggle').click());
-  expect(container.querySelector('.ambient-background').dataset.running).toBe('false');
-  expect(container.querySelector('.hero-workbench').dataset.running).toBe('false');
+  expect(container.querySelector('.hero-workbench').dataset.running).toBe('true');
 });
 
 test('attributes Aurora to the organizer named on the university-level certificate', () => {

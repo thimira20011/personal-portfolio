@@ -22,7 +22,6 @@ export default function App() {
   const [copiedType, setCopiedType] = useState(null);
   const [copyFeedback, setCopyFeedback] = useState('');
   const copyReset = useRef(null);
-  const [animationsPaused, setAnimationsPaused] = useState(false);
   const [consoleOpen, setConsoleOpen] = useState(false);
   const [initialConsoleCommand, setInitialConsoleCommand] = useState('');
   const [activity, setActivity] = useState(null);
@@ -133,20 +132,17 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user"><div className="portfolio">
-      <AmbientBackground isDarkMode={isDarkMode} paused={animationsPaused} />
+      <AmbientBackground isDarkMode={isDarkMode} />
       <a className="skip-link" href="#main-content">Skip to content</a>
       <PortfolioNav
         isDarkMode={isDarkMode}
         toggleDarkMode={toggleDarkMode}
         resumes={portfolioData.resumes}
-        animationsPaused={animationsPaused}
-        onToggleAnimations={() => setAnimationsPaused((value) => !value)}
         onOpenConsole={() => openConsoleWith('')}
       />
       <main id="main-content" className="page-container" tabIndex={-1}>
         <PortfolioHero
           data={portfolioData}
-          animationsPaused={animationsPaused}
           isDarkMode={isDarkMode}
           onToggleTheme={toggleDarkMode}
           onOpenConsole={() => openConsoleWith('')}
@@ -157,7 +153,7 @@ export default function App() {
           activity={activity}
           onHealthUpdate={setHealth}
         />
-        <PortfolioProjects projects={portfolioData.projects} animationsPaused={animationsPaused} />
+        <PortfolioProjects projects={portfolioData.projects} />
         <PortfolioAbout data={portfolioData.about} profilePicUrl={portfolioData.profilePicUrl} />
         <ExperienceTimeline data={portfolioData.timeline} />
         <AchievementsAwards
