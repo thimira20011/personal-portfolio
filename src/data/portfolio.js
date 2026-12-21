@@ -249,7 +249,7 @@ const portfolioData = {
         techStack: ['Go / Gin', 'Next.js', 'PostgreSQL', 'Docker', 'TypeScript', 'pgx', 'Argon2id', 'GitHub Actions'],
         link: 'https://github.com/thimira20011/AyurFlow',
         repoLabel: 'github.com/thimira20011/AyurFlow',
-        imageUrl: `${import.meta.env.BASE_URL.slice(0, -1)}/images/ayurflow-sign-in.png`,
+        imageUrl: `${import.meta.env.BASE_URL.slice(0, -1)}/images/ayurflow-sign-in.webp`,
         imageAlt: 'AyurFlow staff sign-in screen with a green brand panel and a warm paper-textured login form',
       },
       {
@@ -566,7 +566,7 @@ const portfolioData = {
       linkedin: 'https://www.linkedin.com/in/thimira-niranjaya-keerthiwansha',
       x: 'https://x.com/TNiranjaya20011',
       medium: 'https://medium.com/@tnirajaya2001',
-      website: 'https://thimira.tech',
+      website: 'https://www.thimira.tech/',
     },
     contact: {
       email: 'tnirajaya2001@gmail.com',

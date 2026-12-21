@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowUpRight, BarChart3, Check, ChevronDown, Cloud, Code2, Database, ExternalLink, FileText, Github, Linkedin, MapPin, Menu, Moon, Network, Pause, Play, Sun, Trophy, X } from 'lucide-react';
+import { ArrowDown, ArrowUpRight, BarChart3, Check, ChevronDown, Cloud, Code2, Database, ExternalLink, FileText, Github, Linkedin, MapPin, Menu, Moon, Network, Pause, Play, Sun, Terminal, Trophy, X } from 'lucide-react';
 import { projectStories } from '../data/projectStories';
 import useReveal from '../hooks/useReveal';
 import imageProps from '../data/imageProps';
 import PixelWorkspace from './PixelWorkspace';
+import ArchitectureBlueprint from './ArchitectureBlueprint';
 import { motion, useReducedMotion } from 'motion/react';
 
 const navigation = [
@@ -12,6 +13,12 @@ const navigation = [
   { id: 'experience', label: 'Experience' },
   { id: 'contact', label: 'Contact' },
 ];
+
+const previewChromeMeta = {
+  1: { label: 'nearusab.me', live: true },
+  8: { label: 'gridwalk-ai · recovery console', live: false },
+  9: { label: 'ayurflow · staff workspace', live: false },
+};
 
 function ResumeMenu({ resumes }) {
   const ref = useRef(null);
@@ -42,7 +49,7 @@ function ResumeMenu({ resumes }) {
   </details>;
 }
 
-export function PortfolioNav({ isDarkMode, toggleDarkMode, resumes, animationsPaused, onToggleAnimations }) {
+export function PortfolioNav({ isDarkMode, toggleDarkMode, resumes, animationsPaused, onToggleAnimations, onOpenConsole }) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState('');
   const [scrolled, setScrolled] = useState(false);
@@ -89,6 +96,17 @@ export function PortfolioNav({ isDarkMode, toggleDarkMode, resumes, animationsPa
           </div>
           <div className="nav-actions">
             <ResumeMenu resumes={resumes} />
+            {onOpenConsole && (
+              <button
+                className="icon-button nav-console-toggle"
+                type="button"
+                onClick={onOpenConsole}
+                aria-label="Open engineering console (Ctrl+K)"
+                title="Open terminal (⌘K / Ctrl+K)"
+              >
+                <Terminal size={16} aria-hidden="true" />
+              </button>
+            )}
             <button className="icon-button nav-motion-toggle" type="button" onClick={onToggleAnimations} disabled={reducedMotion} aria-label={reducedMotion ? 'Ambient motion reduced by system preference' : animationsPaused ? 'Play ambient animations' : 'Pause ambient animations'} aria-pressed={animationsPaused || !!reducedMotion}>
               {animationsPaused || reducedMotion ? <Play size={16} aria-hidden="true" /> : <Pause size={16} aria-hidden="true" />}
             </button>
@@ -115,12 +133,12 @@ export function SectionTitle({ title, description }) {
   );
 }
 
-export function PortfolioHero({ data, animationsPaused }) {
+export function PortfolioHero({ data, animationsPaused, isDarkMode, onToggleTheme, onOpenConsole, coffeeCount, onBrewCoffee }) {
   return (
     <header id="home" className="hero" data-enter>
       <div className="hero-copy">
         <h1><span className="hero-line"><span>Backend thinking.</span></span><span className="hero-line"><span>Real-world impact<span className="headline-period">.</span></span></span></h1>
-        <p className="hero-description"><strong className="hero-greeting">Hi, I'm {data.shortName}.</strong>An Information Systems undergraduate building real-time systems with <strong>.NET, cloud infrastructure, and AI.</strong> I enjoy turning complex problems into software people can use.</p>
+        <p className="hero-description"><strong className="hero-greeting">Hi, I&apos;m {data.shortName}.</strong>An Information Systems undergraduate building real-time systems with <strong>.NET, cloud infrastructure, and AI.</strong> I enjoy turning complex problems into software people can use.</p>
         <div className="hero-buttons">
           <a className="button button-primary" href={data.resumes[0].url} target="_blank" rel="noopener noreferrer">View résumé<FileText size={17} aria-hidden="true" /></a>
           <a className="button button-secondary" href="#projects">Explore my work<ArrowDown size={17} aria-hidden="true" /></a>
@@ -134,7 +152,14 @@ export function PortfolioHero({ data, animationsPaused }) {
         </div>
       </div>
       <div className="hero-visual">
-        <PixelWorkspace paused={animationsPaused} />
+        <PixelWorkspace
+          paused={animationsPaused}
+          isDarkMode={isDarkMode}
+          onToggleTheme={onToggleTheme}
+          onOpenConsole={onOpenConsole}
+          coffeeCount={coffeeCount}
+          onBrewCoffee={onBrewCoffee}
+        />
         <a href="#contact" className="availability"><span className="status-dot" />Available for software engineering internships<ArrowUpRight size={15} aria-hidden="true" /></a>
       </div>
       <div className="proof-strip" aria-label="Experience at a glance">
@@ -179,23 +204,7 @@ function GreenOpsPreview({ project }) {
   </div>;
 }
 
-function ArchitectureFlow({ story, projectId }) {
-  const [activeStep, setActiveStep] = useState(0);
-  const detailId = `architecture-detail-${projectId}`;
-  return <figure className="architecture">
-    <figcaption><Network size={15} aria-hidden="true" />Architecture overview</figcaption>
-    <p className="architecture-hint">Select a step to explore the flow.</p>
-    <div className="architecture-progress" aria-hidden="true"><span style={{ transform: `scaleX(${(activeStep + 1) / story.flow.length})` }} /></div>
-    <ol>{story.flow.map((step, index) => <li key={step} data-complete={index <= activeStep}>
-      <button type="button" aria-pressed={activeStep === index} aria-controls={detailId} onClick={() => setActiveStep(index)}>
-        <span className="architecture-step-number">{String(index + 1).padStart(2, '0')}<ArrowUpRight size={13} aria-hidden="true" /></span>{step}
-      </button>
-    </li>)}</ol>
-    <p id={detailId} className="architecture-detail" role="status"><strong>{story.flow[activeStep]}</strong>{story.flowDetails[activeStep]}</p>
-  </figure>;
-}
-
-export function ProjectCaseStudy({ project, story }) {
+export function ProjectCaseStudy({ project, story, animationsPaused = false }) {
   return <details className="case-study" id={`case-study-${project.id}`}>
     <summary><span>{story ? 'Read the engineering story' : 'Explore the implementation'}</span><ChevronDown size={17} aria-hidden="true" /></summary>
     <div className="case-study-body">
@@ -205,24 +214,40 @@ export function ProjectCaseStudy({ project, story }) {
           <div><h4>A key design choice</h4><p>{story.decision}</p></div>
           <div className="evidence-note"><h4>{story.evidenceLabel}</h4><p>{story.evidence}</p>{story.certificateUrl && <a className="text-link" href={story.certificateUrl} target="_blank" rel="noopener noreferrer">View award certificate (PDF)<ArrowUpRight size={15} aria-hidden="true" /></a>}</div>
         </div>
-        <ArchitectureFlow story={story} projectId={project.id} />
+        <ArchitectureBlueprint story={story} projectId={project.id} paused={animationsPaused} />
       </> : <><h4>Implementation highlights</h4><ul>{project.bullets?.map((bullet) => <li key={bullet}>{bullet}</li>)}</ul></>}
     </div>
   </details>;
 }
 
-function SelectedProject({ project, index, flagship }) {
+function SelectedProject({ project, index, flagship, animationsPaused }) {
   const story = projectStories[project.id];
   const ref = useReveal(index * 60);
+  const chrome = previewChromeMeta[project.id];
   return <article ref={ref} className={`selected-project ${flagship ? 'flagship-project' : ''}`} data-project={project.id} aria-labelledby={`project-title-${project.id}`}>
     <div className="project-visual">
       {project.id === 4 ? <GreenOpsPreview project={project} /> : <div className="project-preview-frame">
+        {chrome && (
+          <div className="browser-chrome" aria-hidden="true">
+            <span className="browser-dots"><i /><i /><i /></span>
+            <span className="browser-url mono-meta">
+              {chrome.live && <span className="browser-live-dot" />}
+              {chrome.label}
+            </span>
+          </div>
+        )}
         <ProjectImage project={project} eager={index < 2} />
       </div>}
     </div>
     <div className="project-content">
       <h3 id={`project-title-${project.id}`}>{story.name}<span> {project.title.split('—')[1]?.trim()}</span></h3>
-      <div className="project-meta"><span>{story.label}</span><span>{project.period}</span></div>
+      <div className="project-meta">
+        <span className="project-meta-lead">
+          {flagship && <span className="flagship-tag mono-meta">FLAGSHIP · 01</span>}
+          <span>{story.label}</span>
+        </span>
+        <span className="mono-meta">{project.period}</span>
+      </div>
       <p className="project-summary">{story.summary}</p>
       <dl className="project-facts">
         <div><dt>Problem</dt><dd>{story.problem}</dd></div>
@@ -232,23 +257,23 @@ function SelectedProject({ project, index, flagship }) {
       <div className="tech-list" aria-label="Technologies">{project.techStack.slice(0, flagship ? 7 : 4).map((tech) => <span key={tech}>{tech}</span>)}</div>
       <ProjectLinks project={project} />
     </div>
-    <ProjectCaseStudy project={project} story={story} />
+    <ProjectCaseStudy project={project} story={story} animationsPaused={animationsPaused} />
   </article>;
 }
 
 const categoryFilters = ['All', '.NET & Cloud', 'AI & Security', 'Web & Game'];
 const inCategory = (project, filter) => filter === 'All' || (filter === '.NET & Cloud' ? ['.NET & Distributed Systems', 'Cloud & DevOps'].includes(project.category) : filter === 'Web & Game' ? ['Game Engineering', 'Full-Stack Web', 'Java Application'].includes(project.category) : project.category === filter);
 
-export function PortfolioProjects({ projects }) {
+export function PortfolioProjects({ projects, animationsPaused = false }) {
   const [filter, setFilter] = useState('All');
   const selected = [1, 8, 4, 9].map((id) => projects.find((project) => project.id === id)).filter(Boolean);
   const others = projects.filter((project) => !projectStories[project.id]);
   const filtered = others.filter((project) => inCategory(project, filter));
   return <section id="projects" className="portfolio-section projects-section">
     <SectionTitle title="Selected engineering work." description="Real-time backends, agentic AI, and cloud infrastructure. Explore what I built, the decisions behind it, and the code." />
-    <div className="selected-projects">{selected.map((project, index) => <SelectedProject key={project.id} project={project} index={index} flagship={index === 0} />)}</div>
+    <div className="selected-projects">{selected.map((project, index) => <SelectedProject key={project.id} project={project} index={index} flagship={index === 0} animationsPaused={animationsPaused} />)}</div>
     <details className="more-projects">
-      <summary><span>More projects <span className="count-badge">{others.length}</span></span><span className="expand-label">Explore the rest<ChevronDown size={18} aria-hidden="true" /></span></summary>
+      <summary><span>More projects <span className="count-badge mono-meta">{others.length}</span></span><span className="expand-label">Explore the rest<ChevronDown size={18} aria-hidden="true" /></span></summary>
       <div className="project-filters" role="group" aria-label="Filter additional projects">{categoryFilters.map((category) => <button key={category} type="button" aria-pressed={filter === category} onClick={() => setFilter(category)}>{category}</button>)}</div>
       <p className="filter-result" role="status">{filtered.length} {filtered.length === 1 ? 'project' : 'projects'}{filter !== 'All' ? ` in ${filter}` : ''}</p>
       <div className="more-project-grid">{filtered.map((project) => <article className="small-project" key={project.id}>
@@ -272,7 +297,7 @@ export function PortfolioAbout({ data, profilePicUrl }) {
   ];
   return <section id="about" className="portfolio-section about-section">
     <SectionTitle title="The engineer behind the work." />
-    <div className="about-person"><div className="portrait-frame"><img src={profilePicUrl} {...imageProps(profilePicUrl, '(max-width: 767px) 112px, 200px')} alt="Thimira Niranjaya Keerthiwansha" loading="lazy" /></div><div className="about-intro"><p>{data.bio}</p><p>{data.motivation}</p></div></div>
+    <div className="about-person"><div className="portrait-frame"><img src={profilePicUrl} {...imageProps(profilePicUrl, '(max-width: 767px) 112px, 200px')} alt="Thimira Niranjaya Keerthiwansha" loading="lazy" decoding="async" /></div><div className="about-intro"><p>{data.bio}</p><p>{data.motivation}</p></div></div>
     <div className="skill-focus-grid">{core.map((skill, index) => <SkillFocus key={skill.title} {...skill} index={index} />)}</div>
     <details className="skills-details"><summary>Explore my full toolkit<ChevronDown size={17} aria-hidden="true" /></summary><div className="full-skills">{data.skillGroups.map((group) => <div key={group.category}><h3>{group.category}</h3><p>{group.items.join(' · ')}</p></div>)}</div></details>
   </section>;
@@ -280,7 +305,7 @@ export function PortfolioAbout({ data, profilePicUrl }) {
 
 function CertificateCard({ cert }) {
   const ref = useReveal();
-  return <article ref={ref} className="certificate-card"><div className="certificate-icon"><FileText size={20} aria-hidden="true" /></div><p className="certificate-date">{cert.issuedDate}</p><h3>{cert.title}</h3><p>{cert.issuer}</p><div className="certificate-links"><a href={cert.credentialUrl} target="_blank" rel="noopener noreferrer">{cert.title.includes('Membership') ? 'Visit organization' : 'Verify credential'}<ArrowUpRight size={14} aria-hidden="true" /></a>{cert.certificateUrl && <a href={cert.certificateUrl} target="_blank" rel="noopener noreferrer">Certificate PDF<ArrowUpRight size={15} aria-hidden="true" /></a>}</div></article>;
+  return <article ref={ref} className="certificate-card"><div className="certificate-icon"><FileText size={20} aria-hidden="true" /></div><p className="certificate-date mono-meta">{cert.issuedDate}</p><h3>{cert.title}</h3><p>{cert.issuer}</p><div className="certificate-links"><a href={cert.credentialUrl} target="_blank" rel="noopener noreferrer">{cert.title.includes('Membership') ? 'Visit organization' : 'Verify credential'}<ArrowUpRight size={14} aria-hidden="true" /></a>{cert.certificateUrl && <a href={cert.certificateUrl} target="_blank" rel="noopener noreferrer">Certificate PDF<ArrowUpRight size={15} aria-hidden="true" /></a>}</div></article>;
 }
 
 export function PortfolioCertifications({ data }) {
@@ -290,6 +315,6 @@ export function PortfolioCertifications({ data }) {
   return <section id="certifications" className="portfolio-section">
     <SectionTitle title="Credentials & continuous learning." description="Selected credentials that support my engineering work." />
     <div className="certificate-grid">{featured.map((cert) => <CertificateCard cert={cert} key={cert.id} />)}</div>
-    <details className="skills-details"><summary>More certifications & memberships <span className="count-badge">{others.length}</span><ChevronDown size={17} aria-hidden="true" /></summary><div className="certificate-grid additional-certificates">{others.map((cert) => <CertificateCard cert={cert} key={cert.id} />)}</div></details>
+    <details className="skills-details"><summary>More certifications &amp; memberships <span className="count-badge mono-meta">{others.length}</span><ChevronDown size={17} aria-hidden="true" /></summary><div className="certificate-grid additional-certificates">{others.map((cert) => <CertificateCard cert={cert} key={cert.id} />)}</div></details>
   </section>;
 }

@@ -1,26 +1,27 @@
 /* Arrival, once-only introductions, and immediate interaction feedback. */
 a, button, summary { transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease; }
-.button, .icon-button, .project-filters button, .portfolio #contact button { transition: transform 160ms var(--ease-out), color 160ms ease, background-color 160ms ease, border-color 160ms ease; }
-.button:active, .icon-button:active, .project-filters button:active, .portfolio #contact button:active { transform: scale(.97); }
-.button svg, .project-links svg:last-child, .proof-strip > a > svg:last-child { transition: transform 220ms var(--ease-out); }
+.button, .icon-button, .project-filters button, .contact-submit, .console-chip, .workspace-console-chip { transition: transform 160ms var(--ease-out), color 160ms ease, background-color 160ms ease, border-color 160ms ease; }
+.button:active, .icon-button:active, .project-filters button:active, .contact-submit:active, .console-chip:active, .workspace-console-chip:active { transform: scale(.97); }
+.button svg, .project-links svg:last-child, .proof-strip > a > svg:last-child, .publication-aside svg { transition: transform 220ms var(--ease-out); }
 details > summary svg { transition: transform 200ms var(--ease-out); }
 .project-image img { transition: transform 700ms var(--ease-out); }
-.selected-project { transition: border-color 240ms ease; }
+.selected-project, .small-project, .certificate-card, .award-card, .timeline-card { transition: border-color 220ms ease, background-color 220ms ease; }
 .site-nav-wrap { transition: background-color 220ms ease, border-color 220ms ease, box-shadow 220ms ease; }
-.small-project, .certificate-card, .award-card { transition: border-color 220ms ease, background-color 220ms ease; }
-.small-project .project-image img { transition: transform 700ms var(--ease-out); }
 .architecture-progress > span { transition: transform 240ms var(--ease-in-out); }
 .architecture button { transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease; }
 .hero-copy:focus-within > *, .hero-visual:focus-within { animation: none; }
 html[data-keyboard-navigation] .mobile-links { animation: none; }
 [data-reveal-pending]:focus-within { opacity: 1; }
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
 @keyframes arrive {
   from { opacity: 0; transform: translateY(12px); }
   to { opacity: 1; transform: translateY(0); }
 }
-@keyframes portrait-settle {
-  from { transform: scale(1.035); }
-  to { transform: scale(1); }
+@keyframes console-arrive {
+  from { opacity: 0; transform: translateY(10px) scale(.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 @keyframes headline-arrive {
   from { transform: translateY(110%) rotate(1deg); }
@@ -29,6 +30,15 @@ html[data-keyboard-navigation] .mobile-links { animation: none; }
 @keyframes workspace-arrive {
   from { opacity: 0; transform: translateY(24px) scale(.96); }
   to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes lamp-bloom {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.55); }
+  35% { opacity: 1; transform: translate(-50%, -50%) scale(1.08); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.25); }
+}
+@keyframes packet-flow {
+  from { stroke-dashoffset: 48; }
+  to { stroke-dashoffset: 0; }
 }
 @keyframes cursor-breathe {
   0%, 40%, 100% { opacity: 1; }
@@ -78,6 +88,10 @@ html[data-keyboard-navigation] .mobile-links { animation: none; }
   .hero-visual { animation: workspace-arrive 1000ms var(--ease-out) 160ms backwards; }
   .proof-strip { animation: arrive 700ms var(--ease-out) 360ms backwards; }
   .mobile-links { transform-origin: top right; animation: arrive 200ms var(--ease-out) backwards; }
+  .engineering-console { animation: console-arrive 200ms var(--ease-out) backwards; }
+  .lamp-glow-wash[data-pulse='true'] { animation: lamp-bloom 620ms var(--ease-out); }
+  .blueprint-packet-stream { animation: packet-flow 1.8s linear infinite; }
+  .architecture[data-paused='true'] .blueprint-packet-stream { animation-play-state: paused; }
   .screen-code-line b { animation: code-write 8s steps(24, end) infinite; }
   .screen-code-line:nth-child(2) b { animation-delay: -.5s; }
   .screen-code-line:nth-child(3) b { animation-delay: -1s; }
@@ -91,6 +105,7 @@ html[data-keyboard-navigation] .mobile-links { animation: none; }
   .coffee-steam { animation: steam-rise 5.5s linear infinite; }
   .steam-two { animation-delay: 2.7s; }
   .steam-three { animation-delay: 1.35s; }
+  .pixel-workspace[data-steam-burst='true'] .coffee-steam { animation-duration: 1.5s; opacity: .9; }
   .workspace-pixel { animation: pixel-drift 6s var(--ease-in-out) infinite; }
   .ambient-layer-far { animation: ambient-drift-far 24s var(--ease-in-out) infinite alternate; }
   .ambient-layer-near { animation: ambient-drift-near 18s var(--ease-in-out) infinite alternate; }
@@ -114,9 +129,8 @@ html[data-keyboard-navigation] .mobile-links { animation: none; }
   .button:hover svg { transform: translateY(2px); }
   .project-links a:hover svg:last-child, .proof-strip a:hover > svg:last-child { transform: translate(2px, -2px); }
   .project-links a:hover, .certificate-links a:hover, .hero-socials a:hover, .text-link:hover { text-decoration: underline; }
-  .desktop-links a:hover, .proof-strip a:hover, summary:hover, .portfolio footer a:hover { color: var(--accent); }
-  .selected-project:hover { border-color: var(--sand); }
-  .small-project:hover, .certificate-card:hover, .award-card:hover { border-color: var(--sand); }
+  .desktop-links a:hover, .proof-strip a:hover, summary:hover { color: var(--accent); }
+  .selected-project:hover, .small-project:hover, .certificate-card:hover, .award-card:hover, .timeline-card:hover { border-color: var(--sand); }
   .small-project:hover .project-image img { transform: scale(1.035); }
   .selected-project:hover .project-image img { transform: scale(1.04); }
   .architecture button:hover { border-color: var(--accent); }
@@ -126,8 +140,9 @@ html[data-keyboard-navigation] .mobile-links { animation: none; }
   html, * { scroll-behavior: auto !important; }
   .portfolio *, .portfolio *::before, .portfolio *::after { animation: none !important; transition-property: color, background-color, border-color, opacity !important; transition-duration: 120ms !important; }
   [data-reveal-pending] { opacity: 1; }
-  .button:active, .icon-button:active, .project-filters button:active, .portfolio #contact button:active, .button:hover, .button:hover svg, .selected-project:hover .project-image img, .small-project:hover .project-image img, .project-links a:hover svg:last-child, .proof-strip a:hover > svg:last-child { transform: none; }
+  .button:active, .icon-button:active, .project-filters button:active, .contact-submit:active, .button:hover, .button:hover svg, .selected-project:hover .project-image img, .small-project:hover .project-image img, .project-links a:hover svg:last-child, .proof-strip a:hover > svg:last-child { transform: none; }
   .button:active, .icon-button:active { opacity: .8; }
   .workspace-art { transform: none !important; }
   .coffee-steam { display: none; }
+  .blueprint-packet-stream { display: none; }
 }

@@ -133,10 +133,11 @@ test('one ambient motion control pauses both the workspace and the page backgrou
   vi.spyOn(document, 'hidden', 'get').mockReturnValue(false);
   act(() => document.dispatchEvent(new Event('visibilitychange')));
   expect(container.querySelector('.ambient-background').dataset.running).toBe('true');
-  expect(container.querySelector('#home button')).toBeNull();
+  expect(container.querySelector('#home [aria-label*="ambient"]')).toBeNull();
   act(() => container.querySelector('.nav-motion-toggle').click());
   expect(container.querySelector('.ambient-background').dataset.running).toBe('false');
   expect(container.querySelector('.pixel-workspace').dataset.running).toBe('false');
+  expect(container.querySelector('.architecture').dataset.paused).toBe('true');
   expect(container.querySelector('.nav-motion-toggle').getAttribute('aria-pressed')).toBe('true');
   act(() => container.querySelector('.nav-motion-toggle').click());
   expect(container.querySelector('.ambient-background').dataset.running).toBe('true');
@@ -280,4 +281,47 @@ test('lifts the scroll-to-top control above the footer and renders the X brand i
   xLinks.forEach((link) => {
     expect(link.querySelector('svg path')?.getAttribute('d')).toContain('M18.244');
   });
+});
+
+test('interactive pixel desk toggles theme via lamp, brews coffee via mug, and opens the engineering console via monitor or Ctrl+K', () => {
+  const lamp = container.querySelector('.hotspot-lamp');
+  const mug = container.querySelector('.hotspot-mug');
+  const monitor = container.querySelector('.hotspot-monitor');
+  expect(lamp).not.toBeNull();
+  expect(mug).not.toBeNull();
+  expect(monitor).not.toBeNull();
+
+  act(() => lamp.click());
+  expect(document.documentElement.classList.contains('dark')).toBe(true);
+
+  act(() => mug.click());
+  expect(localStorage.getItem('portfolio_coffee_count')).toBe('1');
+  expect(container.querySelector('.workspace-caption').textContent).toContain('1 cup brewed');
+
+  act(() => monitor.click());
+  const dialog = container.querySelector('[role="dialog"]');
+  expect(dialog).not.toBeNull();
+  expect(dialog.textContent).toContain('Engineering Console');
+
+  const projectsChip = [...dialog.querySelectorAll('.console-chip')].find((btn) => btn.textContent === 'projects');
+  act(() => projectsChip.click());
+  expect(dialog.textContent).toContain('NearU');
+  expect(dialog.textContent).toContain('AyurFlow');
+
+  act(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+  expect(container.querySelector('[role="dialog"]')).toBeNull();
+
+  act(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true })));
+  expect(container.querySelector('[role="dialog"]')).not.toBeNull();
+});
+
+test('renders browser chrome on web project previews and SVG architecture blueprints that track the active hop', () => {
+  expect(container.querySelector('[data-project="1"] .browser-chrome').textContent).toContain('nearusab.me');
+  expect(container.querySelector('[data-project="1"] .flagship-tag').textContent).toContain('FLAGSHIP');
+  const diagram = container.querySelector('#case-study-1 .architecture');
+  expect(diagram.querySelector('.blueprint-svg')).not.toBeNull();
+  expect(diagram.querySelector('.architecture-hop').textContent).toBe('HOP 01 / 04');
+  act(() => diagram.querySelectorAll('button')[2].click());
+  expect(diagram.querySelector('.architecture-hop').textContent).toBe('HOP 03 / 04');
+  expect(diagram.querySelector('.blueprint-packet-stream')).not.toBeNull();
 });

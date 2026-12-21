@@ -2,7 +2,7 @@
 const dimensions = {
   'thimira.jpeg': [1071, 1428],
   'nearu-live.jpg': [1440, 900],
-  'ayurflow-sign-in.png': [1366, 768],
+  'ayurflow-sign-in.webp': [1366, 768],
   'project-2.png': [1524, 863],
   'project-3.png': [1535, 863],
   'project-4.jpeg': [360, 609],
@@ -20,6 +20,6 @@ export default function imageProps(src, sizes) {
   const widths = [320, 640, 960].filter((width) => width <= size[0]);
   return {
     width: size[0], height: size[1], sizes,
-    srcSet: widths.map((width) => `${import.meta.env.BASE_URL.slice(0, -1)}/images/responsive/${name}-${width}.jpg ${width}w`).join(', '),
+    srcSet: widths.map((width) => `${import.meta.env.BASE_URL.slice(0, -1)}/images/responsive/${name}-${width}.webp ${width}w`).join(', '),
   };
 }
