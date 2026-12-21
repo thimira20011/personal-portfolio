@@ -1,7 +1,7 @@
 /* Arrival, once-only introductions, and immediate interaction feedback. */
 a, button, summary { transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease; }
-.button, .icon-button, .project-filters button, .contact-submit, .console-chip, .workspace-console-chip { transition: transform 160ms var(--ease-out), color 160ms ease, background-color 160ms ease, border-color 160ms ease; }
-.button:active, .icon-button:active, .project-filters button:active, .contact-submit:active, .console-chip:active, .workspace-console-chip:active { transform: scale(.97); }
+.button, .icon-button, .project-filters button, .contact-submit, .console-chip, .wb-chip, .wb-probe-btn, .wb-run-btn, .island-btn { transition: transform 160ms var(--ease-out), color 160ms ease, background-color 160ms ease, border-color 160ms ease; }
+.button:active, .icon-button:active, .project-filters button:active, .contact-submit:active, .console-chip:active, .wb-chip:active, .wb-probe-btn:active, .wb-run-btn:active, .island-btn:active { transform: scale(.97); }
 .button svg, .project-links svg:last-child, .proof-strip > a > svg:last-child, .publication-aside svg { transition: transform 220ms var(--ease-out); }
 details > summary svg { transition: transform 200ms var(--ease-out); }
 .project-image img { transition: transform 700ms var(--ease-out); }
@@ -28,39 +28,20 @@ html[data-keyboard-navigation] .mobile-links { animation: none; }
   to { transform: translateY(0) rotate(0); }
 }
 @keyframes workspace-arrive {
-  from { opacity: 0; transform: translateY(24px) scale(.96); }
+  from { opacity: 0; transform: translateY(20px) scale(.97); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
-@keyframes lamp-bloom {
-  0% { opacity: 0; transform: translate(-50%, -50%) scale(.55); }
-  35% { opacity: 1; transform: translate(-50%, -50%) scale(1.08); }
-  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.25); }
-}
 @keyframes packet-flow {
-  from { stroke-dashoffset: 48; }
+  from { stroke-dashoffset: 60; }
   to { stroke-dashoffset: 0; }
 }
-@keyframes cursor-breathe {
-  0%, 40%, 100% { opacity: 1; }
-  55%, 85% { opacity: .15; }
+@keyframes island-pulse {
+  0%, 100% { transform: scale(1); opacity: .65; }
+  50% { transform: scale(1.65); opacity: 0; }
 }
-@keyframes signal-breathe {
-  0%, 100% { opacity: .3; }
-  50% { opacity: 1; }
-}
-@keyframes steam-rise {
-  0% { opacity: 0; transform: translate(0, 12px) scaleY(.7); }
-  25%, 55% { opacity: .65; }
-  100% { opacity: 0; transform: translate(6px, -28px) scaleY(1.15); }
-}
-@keyframes pixel-drift {
-  0%, 100% { transform: translateY(0); opacity: .25; }
-  50% { transform: translateY(-16px); opacity: .8; }
-}
-@keyframes code-write {
-  0%, 12% { transform: scaleX(.35); opacity: .65; }
-  38%, 78% { transform: scaleX(1); opacity: 1; }
-  100% { transform: scaleX(.35); opacity: .65; }
+@keyframes edge-radar {
+  0% { transform: scale(.86); stroke-opacity: .55; }
+  100% { transform: scale(1.32); stroke-opacity: 0; }
 }
 @keyframes ambient-drift-far {
   from { transform: translate3d(0, 3px, 0); }
@@ -85,28 +66,23 @@ html[data-keyboard-navigation] .mobile-links { animation: none; }
   .hero-description { animation: arrive 700ms var(--ease-out) 220ms backwards; }
   .hero-buttons { animation: arrive 600ms var(--ease-out) 280ms backwards; }
   .hero-socials { animation: arrive 600ms var(--ease-out) 340ms backwards; }
-  .hero-visual { animation: workspace-arrive 1000ms var(--ease-out) 160ms backwards; }
+  .hero-visual { animation: workspace-arrive 900ms var(--ease-out) 140ms backwards; }
   .proof-strip { animation: arrive 700ms var(--ease-out) 360ms backwards; }
   .mobile-links { transform-origin: top right; animation: arrive 200ms var(--ease-out) backwards; }
   .engineering-console { animation: console-arrive 200ms var(--ease-out) backwards; }
-  .lamp-glow-wash[data-pulse='true'] { animation: lamp-bloom 620ms var(--ease-out); }
   .blueprint-packet-stream { animation: packet-flow 1.8s linear infinite; }
   .architecture[data-paused='true'] .blueprint-packet-stream { animation-play-state: paused; }
-  .screen-code-line b { animation: code-write 8s steps(24, end) infinite; }
-  .screen-code-line:nth-child(2) b { animation-delay: -.5s; }
-  .screen-code-line:nth-child(3) b { animation-delay: -1s; }
-  .screen-code-line:nth-child(4) b { animation-delay: -1.5s; }
-  .screen-code-line:nth-child(5) b { animation-delay: -2s; }
-  .screen-code-line:nth-child(6) b { animation-delay: -2.5s; }
-  .screen-code-line:nth-child(7) b { animation-delay: -3s; }
-  .screen-code-line:nth-child(8) b { animation-delay: -3.5s; }
-  .monitor-cursor { animation: cursor-breathe 2.6s linear infinite; }
-  .monitor-signal { animation: signal-breathe 3.6s ease infinite; }
-  .coffee-steam { animation: steam-rise 5.5s linear infinite; }
-  .steam-two { animation-delay: 2.7s; }
-  .steam-three { animation-delay: 1.35s; }
-  .pixel-workspace[data-steam-burst='true'] .coffee-steam { animation-duration: 1.5s; opacity: .9; }
-  .workspace-pixel { animation: pixel-drift 6s var(--ease-in-out) infinite; }
+  .island-dot::after { animation: island-pulse 2.2s ease-out infinite; }
+  .wb-packet-stream { animation: packet-flow 2.4s linear infinite; }
+  .wb-stream-d1 { animation-delay: -.4s; }
+  .wb-stream-ai { animation-delay: -.9s; }
+  .wb-stream-origin { animation-delay: -1.4s; }
+  .wb-edge-halo { animation: edge-radar 2.8s ease-out infinite; }
+  .hero-workbench[data-probing='true'] .wb-packet-stream { animation-duration: .55s; stroke-width: 3.4; opacity: 1; }
+  .hero-workbench[data-probing='true'] .wb-edge-halo { animation-duration: .8s; stroke-opacity: .85; }
+  .hero-workbench[data-running='false'] .island-dot::after,
+  .hero-workbench[data-running='false'] .wb-packet-stream,
+  .hero-workbench[data-running='false'] .wb-edge-halo { animation-play-state: paused; }
   .ambient-layer-far { animation: ambient-drift-far 24s var(--ease-in-out) infinite alternate; }
   .ambient-layer-near { animation: ambient-drift-near 18s var(--ease-in-out) infinite alternate; }
   .ambient-pixel-accent { animation: ambient-signal 16s ease infinite; }
@@ -115,10 +91,6 @@ html[data-keyboard-navigation] .mobile-links { animation: none; }
   .ambient-glyph.glyph-2 { animation-delay: -12s; }
   .ambient-background[data-running='false'] .ambient-layer, .ambient-background[data-running='false'] .ambient-pixel-accent { animation-play-state: paused; }
   .ambient-background[data-running='false'] .ambient-glyph { animation-play-state: paused; }
-  .pixel-two { animation-delay: -2s; }
-  .pixel-three { animation-delay: -4s; }
-  .pixel-workspace[data-running='false'] .workspace-scene, .pixel-workspace[data-running='false'] .workspace-scene * { animation-play-state: paused; }
-  .pixel-workspace[data-running='false'] .coffee-steam { opacity: 0; }
   details[open] > :not(summary) { animation: arrive 240ms var(--ease-out); }
   html[data-keyboard-navigation] details[open] > :not(summary), html[data-keyboard-navigation] .hero-line > span { animation: none; }
 }
@@ -142,7 +114,7 @@ html[data-keyboard-navigation] .mobile-links { animation: none; }
   [data-reveal-pending] { opacity: 1; }
   .button:active, .icon-button:active, .project-filters button:active, .contact-submit:active, .button:hover, .button:hover svg, .selected-project:hover .project-image img, .small-project:hover .project-image img, .project-links a:hover svg:last-child, .proof-strip a:hover > svg:last-child { transform: none; }
   .button:active, .icon-button:active { opacity: .8; }
-  .workspace-art { transform: none !important; }
-  .coffee-steam { display: none; }
+  .workbench-tilt { transform: none !important; }
+  .wb-packet-stream, .wb-edge-halo, .island-dot::after { animation: none !important; }
   .blueprint-packet-stream { display: none; }
 }

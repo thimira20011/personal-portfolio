@@ -146,14 +146,14 @@ test('one ambient motion control pauses both the workspace and the page backgrou
   expect(container.querySelector('#home [aria-label*="ambient"]')).toBeNull();
   act(() => container.querySelector('.nav-motion-toggle').click());
   expect(container.querySelector('.ambient-background').dataset.running).toBe('false');
-  expect(container.querySelector('.pixel-workspace').dataset.running).toBe('false');
+  expect(container.querySelector('.hero-workbench').dataset.running).toBe('false');
   expect(container.querySelector('.architecture').dataset.paused).toBe('true');
   expect(container.querySelector('.nav-motion-toggle').getAttribute('aria-pressed')).toBe('true');
   act(() => container.querySelector('.nav-motion-toggle').click());
   expect(container.querySelector('.ambient-background').dataset.running).toBe('true');
   act(() => container.querySelector('.nav-motion-toggle').click());
   expect(container.querySelector('.ambient-background').dataset.running).toBe('false');
-  expect(container.querySelector('.pixel-workspace').dataset.running).toBe('false');
+  expect(container.querySelector('.hero-workbench').dataset.running).toBe('false');
 });
 
 test('attributes Aurora to the organizer named on the university-level certificate', () => {
@@ -219,7 +219,7 @@ test('reduced motion shows supporting content without depending on scroll animat
   root = createRoot(container);
   act(() => root.render(<App />));
   expect(container.querySelector('[data-reveal-pending]')).toBeNull();
-  expect(container.querySelector('.pixel-workspace').dataset.running).toBe('false');
+  expect(container.querySelector('.hero-workbench').dataset.running).toBe('false');
   expect(container.querySelector('#achievements .opacity-0')).toBeNull();
   expect(container.querySelector('#contact .opacity-0')).toBeNull();
 });
@@ -233,7 +233,7 @@ test('contact form handles a failed submission without clearing the message', as
     await act(async () => Simulate.submit(container.querySelector('#contact form')));
     expect(container.querySelector('#contact').textContent).toContain('Please try again later.');
     expect(container.querySelector('textarea').value).toBe('I would like to discuss an internship.');
-    expect(container.querySelector('button[type="submit"]').disabled).toBe(false);
+    expect(container.querySelector('#contact button[type="submit"]').disabled).toBe(false);
   } finally { global.fetch = originalFetch; }
 });
 
@@ -293,25 +293,37 @@ test('lifts the scroll-to-top control above the footer and renders the X brand i
   });
 });
 
-test('interactive pixel desk toggles theme via lamp, brews coffee via mug, and opens the engineering console via monitor or Ctrl+K', () => {
-  const lamp = container.querySelector('.hotspot-lamp');
-  const mug = container.querySelector('.hotspot-mug');
-  const monitor = container.querySelector('.hotspot-monitor');
-  expect(lamp).not.toBeNull();
-  expect(mug).not.toBeNull();
-  expect(monitor).not.toBeNull();
+test('hero workbench island toggles theme, brews coffee, runs inline terminal & tabs, and opens modal console via expand or Ctrl+K', () => {
+  const themeBtn = container.querySelector('.island-theme-btn');
+  const brewBtn = container.querySelector('.island-brew-btn');
+  const expandBtn = container.querySelector('.island-expand-btn');
+  expect(themeBtn).not.toBeNull();
+  expect(brewBtn).not.toBeNull();
+  expect(expandBtn).not.toBeNull();
 
-  act(() => lamp.click());
+  act(() => themeBtn.click());
   expect(document.documentElement.classList.contains('dark')).toBe(true);
 
-  act(() => mug.click());
+  act(() => brewBtn.click());
   expect(localStorage.getItem('portfolio_coffee_count')).toBe('1');
-  expect(container.querySelector('.workspace-caption').textContent).toContain('1 cup brewed');
+  expect(container.querySelector('.island-toast-row').textContent).toContain('Brewed cup #1');
 
-  act(() => monitor.click());
+  const inlineProjectsChip = [...container.querySelectorAll('.wb-chip')].find((btn) => btn.textContent === 'projects');
+  act(() => inlineProjectsChip.click());
+  expect(container.querySelector('.wb-terminal-output').textContent).toContain('NearU');
+  expect(container.querySelector('.wb-terminal-output').textContent).toContain('Windows Dynamic Island');
+
+  act(() => container.querySelector('#wb-tab-trace').click());
+  expect(container.querySelector('.wb-trace-svg')).not.toBeNull();
+  expect(container.querySelector('.wb-probe-btn')).not.toBeNull();
+
+  act(() => container.querySelector('#wb-tab-pulse').click());
+  expect(container.querySelector('.wb-pulse-panel')).not.toBeNull();
+
+  act(() => expandBtn.click());
   const dialog = container.querySelector('[role="dialog"]');
   expect(dialog).not.toBeNull();
-  expect(dialog.textContent).toContain('Engineering Console');
+  expect(dialog.textContent).toContain('thimira@edge');
 
   const projectsChip = [...dialog.querySelectorAll('.console-chip')].find((btn) => btn.textContent === 'projects');
   act(() => projectsChip.click());

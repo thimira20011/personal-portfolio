@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Activity, ArrowUpRight, Coffee, GitCommit, MapPin, Radio, Sparkles } from 'lucide-react';
-import { API_DOCS_URL, fetchHealth, fetchPings, sendVisitorPing } from '../services/portfolioApi';
+import { API_DOCS_URL, fetchPings, sendVisitorPing } from '../services/portfolioApi';
 
 const CONTINENT_DOTS = [
   // North America
@@ -36,17 +36,15 @@ const SUGGESTED_PROMPTS = [
   'What did he build on AyurFlow?',
 ];
 
-export default function LiveEdgePanel({ coffeeCount = 0, activity = null, onAskPrompt }) {
-  const [health, setHealth] = useState(null);
+export default function LiveEdgePanel({ coffeeCount = 0, health = null, activity = null, onAskPrompt }) {
   const [pingsData, setPingsData] = useState({ pings: [], stats: { total: 0, countries: 0 }, viewer: null });
   const [pingStatus, setPingStatus] = useState('idle');
   const [pingMessage, setPingMessage] = useState('');
 
   useEffect(() => {
     let active = true;
-    Promise.all([fetchHealth(), fetchPings()]).then(([h, p]) => {
+    fetchPings().then((p) => {
       if (!active) return;
-      if (h.ok && h.data) setHealth(h.data);
       if (p.ok && p.data) setPingsData(p.data);
     });
     return () => {

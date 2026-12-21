@@ -3,6 +3,7 @@ import {
   ArrowUpRight,
   Check,
   ChevronUp,
+  Command,
   Copy,
   Github,
   Globe,
@@ -616,7 +617,12 @@ export const Footer = ({ data, onOpenConsole }) => (
       </p>
       {onOpenConsole && (
         <button type="button" className="footer-console-hint mono-meta" onClick={onOpenConsole}>
-          <span>Press</span> <kbd>⌘K</kbd> <span>for terminal</span>
+          <span>Press</span>{' '}
+          <kbd className="kbd-inline">
+            <Command size={10} aria-hidden="true" />
+            <span>K</span>
+          </kbd>{' '}
+          <span>for terminal</span>
         </button>
       )}
     </div>

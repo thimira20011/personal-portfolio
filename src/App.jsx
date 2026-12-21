@@ -6,7 +6,7 @@ import { AchievementsAwards, Contact, ExperienceTimeline, Footer, ScrollToTop } 
 import AmbientBackground from './components/AmbientBackground';
 import EngineeringConsole from './components/EngineeringConsole';
 import LiveEdgePanel from './components/LiveEdgePanel';
-import { brewCoffeeRemote, fetchActivity, fetchCoffee } from './services/portfolioApi';
+import { brewCoffeeRemote, fetchActivity, fetchCoffee, fetchHealth } from './services/portfolioApi';
 import './lively.css';
 import { MotionConfig } from 'motion/react';
 
@@ -26,6 +26,7 @@ export default function App() {
   const [consoleOpen, setConsoleOpen] = useState(false);
   const [initialConsoleCommand, setInitialConsoleCommand] = useState('');
   const [activity, setActivity] = useState(null);
+  const [health, setHealth] = useState(null);
   const [coffeeCount, setCoffeeCount] = useState(() => {
     try {
       const stored = parseInt(localStorage.getItem('portfolio_coffee_count') || '0', 10);
@@ -37,7 +38,7 @@ export default function App() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([fetchCoffee(), fetchActivity()]).then(([coffeeRes, activityRes]) => {
+    Promise.all([fetchCoffee(), fetchActivity(), fetchHealth()]).then(([coffeeRes, activityRes, healthRes]) => {
       if (!active) return;
       if (coffeeRes.ok && typeof coffeeRes.data?.count === 'number') {
         setCoffeeCount((prev) => {
@@ -48,6 +49,9 @@ export default function App() {
       }
       if (activityRes.ok && activityRes.data) {
         setActivity(activityRes.data);
+      }
+      if (healthRes.ok && healthRes.data) {
+        setHealth(healthRes.data);
       }
     });
     return () => { active = false; };
@@ -148,6 +152,10 @@ export default function App() {
           onOpenConsole={() => openConsoleWith('')}
           coffeeCount={coffeeCount}
           onBrewCoffee={brewCoffee}
+          onCopyEmail={() => copyToClipboard(portfolioData.contact.email, 'email')}
+          health={health}
+          activity={activity}
+          onHealthUpdate={setHealth}
         />
         <PortfolioProjects projects={portfolioData.projects} animationsPaused={animationsPaused} />
         <PortfolioAbout data={portfolioData.about} profilePicUrl={portfolioData.profilePicUrl} />
@@ -161,7 +169,7 @@ export default function App() {
         <Contact data={portfolioData.contact} socialLinks={portfolioData.socialLinks} copyToClipboard={copyToClipboard} copiedType={copiedType} copyFeedback={copyFeedback} />
       </main>
       <div className="page-container">
-        <LiveEdgePanel coffeeCount={coffeeCount} activity={activity} onAskPrompt={openConsoleWith} />
+        <LiveEdgePanel coffeeCount={coffeeCount} health={health} activity={activity} onAskPrompt={openConsoleWith} />
         <Footer data={portfolioData} onOpenConsole={() => openConsoleWith('')} />
       </div>
       <ScrollToTop />
@@ -176,6 +184,7 @@ export default function App() {
         coffeeCount={coffeeCount}
         onBrewCoffee={brewCoffee}
         onCopyEmail={() => copyToClipboard(portfolioData.contact.email, 'email')}
+        onHealthUpdate={setHealth}
       />
       <Analytics />
     </div></MotionConfig>

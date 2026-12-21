@@ -12,7 +12,10 @@ Built with a React + Vite frontend on an ink-black, warm-sand, and electric-lime
 
 ## What’s inside
 
-- **Interactive Living Pixel Desk:** click the desk lamp to toggle light/dark mode, click the coffee mug to brew & increment the global Cloudflare D1 coffee counter, or click the monitor (or press `⌘K` / `Ctrl+K`) to open the interactive Engineering Console.
+- **Live Hero Engineering Workbench:** interactive 3-tab hero workstation topped with a Dynamic Island–style live telemetry pill (`api.thimira.tech` PoP & D1 latency, Sri Lanka clock, global D1 coffee brew, lighting toggle, and `⌘K` expand):
+  - **Terminal:** embedded live shell (`whoami`, `projects`, `stack`, `activity`, `ping`, `ask <question>` powered by Workers AI LLaMA 3.3).
+  - **Edge Trace:** interactive SVG request topology (`Browser → Cloudflare Worker → D1 / Workers AI / Origin Sync`) with a real **"Fire Live Edge Probe"** button and live RTT micro-sparkline.
+  - **Live Pulse:** TUI observability view showing edge/D1/NearU gauges, recent GitHub repos, and latest synced Medium RSS article.
 - **Engineering Console (`⌘K`) & Workers AI Assistant:** terminal modal supporting quick navigation (`projects`, `stack`, `cv`, `brew`, `activity`) and `ask <question>` powered by Cloudflare Workers AI (`@cf/meta/llama-3.3-70b-instruct-fp8-fast`) grounded strictly on verified portfolio facts with clickable source citations.
 - **Animated SVG Architecture Blueprints:** interactive system-flow diagrams inside selected case studies with animated packet streams and hop-by-hop engineering breakdowns.
 - **Live Edge Telemetry & Spatial Visitor Blueprint:** displays live edge status (`api.thimira.tech`), D1 latency, NearU demo health probe, live GitHub push activity, and an anonymous city-level visitor map powered by `request.cf` (zero PII stored).
@@ -126,9 +129,10 @@ src/
   components/
     PortfolioSections.jsx    Navigation, hero, projects, about, and credentials
     SupportingSections.jsx   Experience, awards, RSS-synced writing, contact form, footer
-    PixelWorkspace.jsx       Interactive desk hotspots (lamp, mug, monitor), steam, depth
+    HeroWorkbench.jsx        Dynamic Island pill + 3-tab Terminal, Edge Trace & Live Pulse
+    ConsoleOutput.jsx        Shared terminal/AI citation renderer for inline & modal console
     ArchitectureBlueprint.jsx Animated SVG system diagrams for selected case studies
-    EngineeringConsole.jsx   ⌘K terminal modal & Workers AI Q&A client
+    EngineeringConsole.jsx   ⌘K modal terminal & Workers AI Q&A client
     LiveEdgePanel.jsx        Edge telemetry strip & Spatial Visitor Blueprint map
     AmbientBackground.jsx    Decorative pixel layers and background graphics
   data/
@@ -136,6 +140,7 @@ src/
     projectStories.js        Selected-project narratives and architecture flows
     imageProps.js            Intrinsic image dimensions and WebP responsive srcSets
   hooks/
+    useEngineeringConsole.js Shared terminal command & Workers AI state hook
     useReveal.js             Once-only viewport entrances
   services/
     portfolioApi.js          Typed/timeout-safe fetch client for api.thimira.tech

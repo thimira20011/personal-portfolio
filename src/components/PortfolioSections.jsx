@@ -3,7 +3,7 @@ import { ArrowDown, ArrowUpRight, BarChart3, Check, ChevronDown, Cloud, Code2, D
 import { projectStories } from '../data/projectStories';
 import useReveal from '../hooks/useReveal';
 import imageProps from '../data/imageProps';
-import PixelWorkspace from './PixelWorkspace';
+import HeroWorkbench from './HeroWorkbench';
 import ArchitectureBlueprint from './ArchitectureBlueprint';
 import { motion, useReducedMotion } from 'motion/react';
 
@@ -134,7 +134,19 @@ export function SectionTitle({ title, description }) {
   );
 }
 
-export function PortfolioHero({ data, animationsPaused, isDarkMode, onToggleTheme, onOpenConsole, coffeeCount, onBrewCoffee }) {
+export function PortfolioHero({
+  data,
+  animationsPaused,
+  isDarkMode,
+  onToggleTheme,
+  onOpenConsole,
+  coffeeCount,
+  onBrewCoffee,
+  onCopyEmail,
+  health,
+  activity,
+  onHealthUpdate,
+}) {
   return (
     <header id="home" className="hero" data-enter>
       <div className="hero-copy">
@@ -153,13 +165,18 @@ export function PortfolioHero({ data, animationsPaused, isDarkMode, onToggleThem
         </div>
       </div>
       <div className="hero-visual">
-        <PixelWorkspace
+        <HeroWorkbench
+          data={data}
           paused={animationsPaused}
           isDarkMode={isDarkMode}
           onToggleTheme={onToggleTheme}
           onOpenConsole={onOpenConsole}
           coffeeCount={coffeeCount}
           onBrewCoffee={onBrewCoffee}
+          onCopyEmail={onCopyEmail}
+          health={health}
+          activity={activity}
+          onHealthUpdate={onHealthUpdate}
         />
         <a href="#contact" className="availability"><span className="status-dot" />Available for software engineering internships<ArrowUpRight size={15} aria-hidden="true" /></a>
       </div>
