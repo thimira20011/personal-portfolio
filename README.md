@@ -7,7 +7,7 @@ Built with a React + Vite frontend on an ink-black, warm-sand, and electric-lime
 **[Live portfolio](https://www.thimira.tech)** · **[Live API Docs](https://api.thimira.tech/docs)** · **[Selected work](#selected-work)** · **[Run locally](#run-locally)** · **[Design system](DESIGN.md)**
 
 <p align="center">
-  <img src="public/images/pixel-workspace.webp" alt="Pixel-art developer workspace used in the portfolio hero" width="560" />
+  <img src="public/images/social-preview.png" alt="Thimira Niranjaya — Backend, Cloud & Systems Engineering portfolio preview" width="600" />
 </p>
 
 ## What’s inside
@@ -30,7 +30,7 @@ Each project links to its own implementation; its engineering story is presented
 
 | Project | Focus | Explore |
 | --- | --- | --- |
-| **NearU** | Real-time campus ride sharing with .NET 10, SignalR, Redis, PostGIS, and Multi-AZ AWS | [Repositories](https://github.com/Nearu-Project-SUSL) · [Live demo](https://nearusab.me) |
+| **NearU** | Real-time campus ride sharing with .NET 10, SignalR, Redis, PostGIS, and 11-container AWS Lightsail VPS + S3 + Vercel | [Repositories](https://github.com/Nearu-Project-SUSL) · [Live demo](https://nearusab.me) |
 | **Windows Dynamic Island** | Native Windows 11 floating utility pill in Rust, Win32, Direct2D, GSMTC, and React/WebView2 | [Source](https://github.com/thimira20011/windows-dynamic-island) · [Project site](https://thimira20011.github.io/windows-dynamic-island/) |
 | **GridWalk AI** | Multi-agent fault analysis and recovery planning for microgrids (1st Runner-Up, AI Hackathon 2026) | [Source](https://github.com/Dileesha001/GridWalk-AI) · [Demonstration](https://youtu.be/gPm9pV6GcR4) |
 | **GreenOps Intelligence Hub** | Cloud telemetry, Roslyn static code analysis, and Software Carbon Intensity (SCI) engine | [Source](https://github.com/thimira20011/GreenOps-Intelligence-Hub) |
@@ -40,16 +40,17 @@ Each project links to its own implementation; its engineering story is presented
 
 | Area | Implementation |
 | --- | --- |
-| Frontend UI | React 18, JavaScript, Vite 8 |
-| Styling | Semantic CSS custom properties (`src/index.css`), motion layers (`src/lively.css`), Tailwind CSS 3 |
-| Animation | Motion for React, CSS animations, Web Animations API, SVG packet blueprints |
-| Typography | Self-hosted Bricolage Grotesque, Manrope, and monospace technical accents |
+| Frontend UI | React 18, JavaScript, Vite 8 (with `React.lazy` code-splitting) |
+| Styling | Semantic CSS custom properties (`src/index.css`), WCAG 2.2 AA contrast & touch targets, finite motion layers (`src/lively.css`) |
+| Animation | Native CSS transitions/keyframes, Web Animations API (`useReveal`), SVG packet blueprints |
+| Typography | Self-hosted Bricolage Grotesque & Manrope variable WOFF2 with metric-matched fallbacks + monospace technical accents |
 | Icons | Lucide React (`lucide-react`) |
-| Edge Backend | Zero-dependency TypeScript Cloudflare Worker (`worker/`), live at `api.thimira.tech` |
-| Edge Database | Cloudflare D1 (SQLite) — counters, visitor pings, rate limits, cache, contact inbox |
-| AI Assistant | Cloudflare Workers AI (`@cf/meta/llama-3.3-70b-instruct-fp8-fast`) |
+| Edge Backend | Zero-dependency TypeScript Cloudflare Worker (`worker/`), live at `api.thimira.tech` (WAF allowlist + edge rate limit) |
+| Edge Database | Cloudflare D1 (SQLite) — counters, visitor pings, atomic rate limits, SWR/AI prompt cache, 90-day contact inbox |
+| AI Assistant | Cloudflare Workers AI (`@cf/meta/llama-3.3-70b-instruct-fp8-fast`) with daily quota cap & prompt caching |
 | Analytics | Vercel Web Analytics |
-| Tests | Vitest 5, jsdom, React DOM test utilities (frontend + Worker unit/integration suite) |
+| Security | Strict CSP (SHA-256 inline script hash), HSTS, Origin checks, bounded JSON payloads, `toSafeHref()` sanitization |
+| Tests & CI | Vitest 5, jsdom, React DOM test utilities + GitHub Actions (`ci.yml` & `deploy-worker.yml`) |
 
 ## Edge API (`worker/`)
 
@@ -115,13 +116,18 @@ npm run dev
 
 ```text
 .github/workflows/
-  deploy-worker.yml          CI typecheck, test, and optional Cloudflare Worker deploy
+  ci.yml                     Frontend test & build CI
+  deploy-worker.yml          Worker typecheck, test, and Cloudflare deploy
+docs/
+  IMAGES.md                  Screenshot sources and WebP responsive records
+  FONTS.md                   Self-hosted font origins and SIL OFL licenses
 public/
-  certificates/              Linked certificate PDFs
+  certificates/              Compressed certificate PDFs
   cv/                        Software engineering and DevOps résumés
-  fonts/                     Self-hosted fonts, licenses, and origins
-  images/                    Portrait, WebP project screenshots, and pixel artwork
+  fonts/                     Self-hosted variable WOFF2 fonts
+  images/                    Portrait and WebP project screenshots
     responsive/              320 / 640 / 960 WebP responsive variants
+  favicon.svg                Static SVG / PNG / Apple Touch favicons
   robots.txt                 Crawler directives
   sitemap.xml                Canonical URL map
 src/
@@ -164,6 +170,6 @@ worker/
 
 ## Design and asset records
 
-- [DESIGN.md](DESIGN.md) — color palette, typography (including `--mono`), layout, interactive desk, SVG blueprints, Engineering Console, and Live Edge Telemetry system.
-- [Image provenance](public/images/README.md) — screenshot sources, WebP variants, and original pixel desk prompt record.
-- [Font origins and licenses](public/fonts/README.md) — self-hosted font sources and SIL Open Font License files.
+- [DESIGN.md](DESIGN.md) — color palette, typography (including `--mono`), layout, Hero Engineering Workbench, SVG blueprints, Engineering Console, and Live Edge Telemetry system.
+- [Image provenance](docs/IMAGES.md) — screenshot sources and WebP responsive variant records.
+- [Font origins and licenses](docs/FONTS.md) — self-hosted font sources and SIL Open Font License files.

@@ -9,9 +9,11 @@ let intersect;
 let motionChanged;
 let preference;
 let hidden;
+const originalFetch = global.fetch;
 
 beforeEach(() => {
   hidden = false;
+  global.fetch = vi.fn().mockRejectedValue(new Error('offline in test'));
   vi.spyOn(document, 'hidden', 'get').mockImplementation(() => hidden);
   preference = {
     matches: false,
@@ -20,7 +22,11 @@ beforeEach(() => {
     }),
     removeEventListener: vi.fn(),
   };
-  window.matchMedia = vi.fn(() => preference);
+  window.matchMedia = vi.fn((query) =>
+    query.includes('reduced-motion')
+      ? preference
+      : { matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }
+  );
   window.IntersectionObserver = vi.fn(function Observer(callback) {
     intersect = callback;
     this.observe = vi.fn();
@@ -35,6 +41,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   container.remove();
+  global.fetch = originalFetch;
   vi.restoreAllMocks();
 });
 
@@ -88,8 +95,31 @@ test('releases its observer and preference subscription on unmount', () => {
   root = createRoot(container);
 });
 
+test('supports arrow-key tab navigation and shows truthful offline status labels', () => {
+  act(() => root.render(<HeroWorkbench data={portfolioData} />));
+  const terminalTab = container.querySelector('#wb-tab-terminal');
+  const traceTab = container.querySelector('#wb-tab-trace');
+  const pulseTab = container.querySelector('#wb-tab-pulse');
+
+  expect(terminalTab.tabIndex).toBe(0);
+  expect(traceTab.tabIndex).toBe(-1);
+
+  act(() => {
+    terminalTab.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+  });
+  expect(traceTab.getAttribute('aria-selected')).toBe('true');
+  expect(traceTab.tabIndex).toBe(0);
+  expect(container.querySelector('.wb-node-accent').textContent).toBe('READY');
+
+  act(() => {
+    traceTab.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+  });
+  expect(pulseTab.getAttribute('aria-selected')).toBe('true');
+  expect(container.querySelector('.wb-rss-pill').textContent).toBe('CURATED');
+  expect(container.querySelector('.wb-rss-pill').dataset.synced).toBe('false');
+});
+
 test('Edge Trace tab inspects interactive SVG nodes and fires live health probes', async () => {
-  const originalFetch = global.fetch;
   const onHealthUpdate = vi.fn();
   global.fetch = vi.fn().mockResolvedValue({
     ok: true,
@@ -103,27 +133,23 @@ test('Edge Trace tab inspects interactive SVG nodes and fires live health probes
     }),
   });
 
-  try {
-    act(() => root.render(<HeroWorkbench data={portfolioData} onHealthUpdate={onHealthUpdate} />));
-    act(() => container.querySelector('#wb-tab-trace').click());
-    expect(container.querySelector('.wb-trace-svg')).not.toBeNull();
+  act(() => root.render(<HeroWorkbench data={portfolioData} onHealthUpdate={onHealthUpdate} />));
+  act(() => container.querySelector('#wb-tab-trace').click());
+  expect(container.querySelector('.wb-trace-svg')).not.toBeNull();
 
-    const aiNode = container.querySelector('[aria-label="Inspect Cloudflare Workers AI node"]');
-    act(() => aiNode.dispatchEvent(new MouseEvent('click', { bubbles: true })));
-    expect(container.querySelector('.wb-inspector-card').textContent).toContain('Workers AI · LLaMA 3.3 70B');
+  const aiNode = container.querySelector('[aria-label="Inspect Cloudflare Workers AI node"]');
+  act(() => aiNode.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+  expect(container.querySelector('.wb-inspector-card').textContent).toContain('Workers AI · LLaMA 3.3 70B');
 
-    await act(async () => {
-      container.querySelector('.wb-probe-btn').click();
-    });
+  await act(async () => {
+    container.querySelector('.wb-probe-btn').click();
+  });
 
-    expect(global.fetch).toHaveBeenCalledWith(
-      'https://api.thimira.tech/api/health',
-      expect.objectContaining({ method: 'GET' })
-    );
-    expect(onHealthUpdate).toHaveBeenCalledTimes(1);
-    expect(container.querySelector('.wb-spark-bars')?.children.length).toBe(1);
-    expect(container.querySelector('.island-toast-row').textContent).toContain('200 OK');
-  } finally {
-    global.fetch = originalFetch;
-  }
+  expect(global.fetch).toHaveBeenCalledWith(
+    'https://api.thimira.tech/api/health',
+    expect.objectContaining({ method: 'GET' })
+  );
+  expect(onHealthUpdate).toHaveBeenCalledTimes(1);
+  expect(container.querySelector('.wb-spark-bars')?.children.length).toBe(1);
+  expect(container.querySelector('.island-toast-row').textContent).toContain('200 OK');
 });

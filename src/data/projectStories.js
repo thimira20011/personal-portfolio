@@ -1,25 +1,27 @@
 // Editorial summaries of the portfolio and owner-confirmed project contributions.
 // Architecture flows describe the approach; they are not deployment inventories.
+export const SELECTED_PROJECT_IDS = [1, 10, 8, 4, 9];
+
 export const projectStories = {
   1: {
     name: 'NearU',
-    label: 'Real-time backend engineering',
-    summary: 'Helping students find a ride through a campus-focused, real-time platform.',
-    contribution: 'Led backend and cloud engineering in a four-developer team, including ride matching, authentication, and deployment.',
-    result: 'A working platform with a live demo and a documented backend architecture.',
-    proof: '4-developer team',
-    problem: 'Campus ride sharing needs to connect nearby riders and drivers while keeping location updates and ride state in sync.',
-    approach: 'ASP.NET Core services separate application concerns with CQRS and MediatR. SignalR carries live updates, Redis supports caching and pub/sub, and PostgreSQL with PostGIS handles spatial data.',
-    decision: 'Spatial queries belong in PostGIS, while short-lived updates and fan-out use Redis and SignalR. This gives each part of the system a distinct responsibility.',
-    flow: ['Riders & drivers', 'ASP.NET Core / CQRS', 'PostGIS + Redis', 'SignalR updates'],
+    label: 'Real-time backend & AWS Lightsail ops',
+    summary: 'Helping students find a ride through a real-time campus platform running on an 11-container AWS Lightsail stack.',
+    contribution: 'Led the four-developer team as Scrum Master and built ride matching, PostGIS spatial queries, JWT/RBAC auth, Ubuntu Chiseled containers (-49% image size), and the 11-container AWS Lightsail deployment.',
+    result: 'Live demo at nearusab.me with a 108 MB chiseled backend image, k6 load testing (50 VUs), and Prometheus/Grafana observability.',
+    proof: '4-developer team · -49% image size',
+    problem: 'Campus ride sharing needs to connect nearby riders and drivers while keeping location updates, mobile reconnects, and ride state in sync.',
+    approach: 'ASP.NET Core (.NET 10) services handle commands and queries with EF Core. SignalR carries live updates with stateful reconnects, Redis supports caching and pub/sub, and PostgreSQL with PostGIS/NetTopologySuite handles spatial indexing — deployed across 11 Docker containers on AWS Lightsail behind Nginx TLS.',
+    decision: 'Spatial queries belong in PostGIS, while short-lived updates and fan-out use Redis and SignalR. Migrating to non-root, shell-less Ubuntu Chiseled containers shrank the image from 213 MB to 108 MB.',
+    flow: ['Riders & drivers', 'ASP.NET Core / .NET 10', 'PostGIS + Redis', 'SignalR + Lightsail'],
     flowDetails: [
-      'Riders and drivers use the campus platform to find and coordinate rides.',
-      'Backend services handle requests, separating commands and queries with CQRS and MediatR.',
-      'PostGIS supports nearby-driver searches; Redis handles caching and pub/sub.',
-      'SignalR delivers live location and ride-state updates to connected clients.',
+      'Riders and drivers use the Vercel-hosted campus platform to find and coordinate rides.',
+      'ASP.NET Core (.NET 10) services handle JWT/RBAC auth, ride transitions, and k6/BenchmarkDotNet-verified endpoints.',
+      'PostGIS and NetTopologySuite power nearby-driver searches and geofencing; Redis handles caching and pub/sub.',
+      'SignalR delivers stateful live ride updates from an 11-container AWS Lightsail VPS monitored with Prometheus & Grafana.',
     ],
     evidenceLabel: 'Explore the implementation',
-    evidence: 'Try the student-facing platform through the live demo, or explore the service architecture, real-time messaging, and deployment configuration in the repository.',
+    evidence: 'Try the student-facing platform through the live demo, or explore the service architecture, Ubuntu Chiseled containerization, and deployment configuration in the repository.',
   },
   10: {
     name: 'Windows Dynamic Island',

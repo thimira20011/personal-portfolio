@@ -1,5 +1,6 @@
-import { useCallback, useState } from 'react';
-import { API_DOCS_URL, askPortfolioAI, fetchActivity, fetchHealth } from '../services/portfolioApi';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { API_DOCS_URL, API_HOST, askPortfolioAI, fetchActivity, fetchHealth } from '../services/portfolioApi';
+import { SELECTED_PROJECT_IDS } from '../data/projectStories';
 
 export function getColomboTime() {
   try {
@@ -51,19 +52,30 @@ export function useEngineeringConsole({
   const [history, setHistory] = useState([]);
   const [historyCursor, setHistoryCursor] = useState(-1);
   const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
   const [entries, setEntries] = useState(
     () =>
       initialEntries || [
         {
           id: 'welcome',
           kind: 'system',
-          text: 'Thimira Niranjaya — Engineering Console v3.1 (connected to api.thimira.tech). Type "help", "ask <question>", or pick a quick command.',
+          text: `Thimira Niranjaya — Engineering Console v3.2 (connected to ${API_HOST}). Type "help", "ask <question>", or pick a quick command.`,
         },
       ]
   );
 
   const execute = useCallback(
     async (rawInput) => {
+      if (busyRef.current) return;
       const trimmed = rawInput.trim();
       if (!trimmed) return;
       const normalized = trimmed.toLowerCase();
@@ -117,7 +129,7 @@ export function useEngineeringConsole({
               `${data.name} — ${data.title}`,
               'Information Systems undergraduate @ Sabaragamuwa University of Sri Lanka (SUSL).',
               `Location: ${data.contact.location} · Local time: ${getColomboTime()} (UTC+5:30)`,
-              'Status: Available for software engineering internships (Backend · Cloud · Systems · AI).',
+              'Status: Available for Software Engineering or DevOps internships.',
             ],
           },
         ]);
@@ -125,8 +137,7 @@ export function useEngineeringConsole({
       }
 
       if (normalized === 'projects' || normalized === 'work') {
-        const flagshipIds = [1, 10, 8, 4, 9];
-        const featured = flagshipIds
+        const featured = SELECTED_PROJECT_IDS
           .map((id) => data.projects.find((p) => p.id === id))
           .filter(Boolean);
         setEntries((prev) => [
@@ -146,11 +157,11 @@ export function useEngineeringConsole({
             kind: 'list',
             heading: 'Core engineering stack',
             items: [
-              ['Backend', '.NET 10, ASP.NET Core, CQRS/MediatR, SignalR, Go/Gin'],
-              ['Systems', 'Rust, Tauri v2, Win32/WinRT FFI, Direct2D, SQLite WAL'],
-              ['Cloud/Ops', 'AWS (ECS Fargate, VPC, RDS, ALB, CloudWatch), Cloudflare Workers, Docker'],
-              ['Data', 'PostgreSQL, PostGIS (Spatial), Redis (Pub/Sub & Cache), Cloudflare D1'],
-              ['AI & UI', 'Jac/Jaseci Multi-Agent Systems, Workers AI, React 18/19, Next.js, TypeScript'],
+              ['Backend', '.NET 10, ASP.NET Core, EF Core, SignalR, Go/Gin, FastAPI'],
+              ['Systems', 'Rust, Tauri v2, Win32/WinRT FFI, DirectComposition, SQLite WAL'],
+              ['Cloud/Ops', 'AWS (Lightsail, S3), Cloudflare Workers, Docker, Nginx, GitHub Actions'],
+              ['Data', 'PostgreSQL, PostGIS, Redis (Cache-Aside & Pub/Sub), ChromaDB, D1'],
+              ['AI & UI', 'Jac/Jaseci, CrewAI, Workers AI, React 18/19, Next.js, TypeScript'],
             ],
           },
         ]);
@@ -167,19 +178,36 @@ export function useEngineeringConsole({
       }
 
       if (normalized === 'coffee' || normalized === 'brew') {
-        const nextCount = onBrewCoffee ? onBrewCoffee() : coffeeCount + 1;
-        onStatusToast?.(`Brewed cup #${nextCount} → D1 synced`);
+        const pendingId = `res-${idBase}`;
         setEntries((prev) => [
           ...prev,
           promptEntry,
-          {
-            id: `res-${idBase}`,
-            kind: 'text',
-            lines: [
-              `Fresh cup poured. Global Cloudflare D1 counter: ${nextCount} ${nextCount === 1 ? 'cup' : 'cups'} brewed.`,
-            ],
-          },
+          { id: pendingId, kind: 'system', text: 'Brewing fresh cup via Cloudflare D1 ...' },
         ]);
+        busyRef.current = true;
+        setBusy(true);
+        const result = onBrewCoffee ? await onBrewCoffee() : { count: coffeeCount + 1, synced: false };
+        busyRef.current = false;
+        if (!mountedRef.current) return;
+        setBusy(false);
+
+        const count = result?.count ?? coffeeCount + 1;
+        const unit = count === 1 ? 'cup' : 'cups';
+        let line = `Fresh cup poured (local count: ${count} ${unit} — edge sync offline).`;
+        let toast = `Brewed #${count} (saved locally)`;
+
+        if (result?.synced) {
+          line = `Fresh cup poured. Global Cloudflare D1 counter synced: ${count} ${unit} brewed.`;
+          toast = `Brewed cup #${count} → D1 synced`;
+        } else if (result?.rateLimited) {
+          line = result.error || 'Too many cups brewed in a short window. Give the kettle a minute!';
+          toast = 'Kettle cooling down (rate limit)';
+        }
+
+        onStatusToast?.(toast);
+        setEntries((prev) =>
+          prev.map((e) => (e.id === pendingId ? { id: pendingId, kind: 'text', lines: [line] } : e))
+        );
         return;
       }
 
@@ -200,12 +228,13 @@ export function useEngineeringConsole({
       }
 
       if (normalized === 'contact' || normalized === 'email') {
-        onCopyEmail?.();
-        onStatusToast?.('Email copied to clipboard');
+        const copied = onCopyEmail ? await onCopyEmail() : false;
+        if (!mountedRef.current) return;
+        onStatusToast?.(copied ? 'Email copied to clipboard' : 'Select email below to contact');
         setEntries((prev) => [
           ...prev,
           promptEntry,
-          { id: `res-${idBase}`, kind: 'contact', email: data.contact.email },
+          { id: `res-${idBase}`, kind: 'contact', email: data.contact.email, copied: Boolean(copied) },
         ]);
         return;
       }
@@ -215,12 +244,15 @@ export function useEngineeringConsole({
         setEntries((prev) => [
           ...prev,
           promptEntry,
-          { id: pendingId, kind: 'system', text: 'Probing https://api.thimira.tech/api/health ...' },
+          { id: pendingId, kind: 'system', text: `Probing https://${API_HOST}/api/health ...` },
         ]);
+        busyRef.current = true;
         setBusy(true);
         const start = performance.now();
         const res = await fetchHealth();
         const rtt = Math.max(1, Math.round(performance.now() - start));
+        busyRef.current = false;
+        if (!mountedRef.current) return;
         setBusy(false);
 
         if (res.ok && res.data) {
@@ -234,10 +266,10 @@ export function useEngineeringConsole({
                 id: pendingId,
                 kind: 'text',
                 lines: [
-                  `PING api.thimira.tech — 200 OK (${rtt}ms round-trip · PoP: ${res.data.edge?.colo || 'EDGE'})`,
+                  `PING ${API_HOST} — 200 OK (${rtt}ms round-trip · PoP: ${res.data.edge?.colo || 'EDGE'})`,
                   `Cloudflare D1: ${res.data.database?.ok ? 'healthy' : 'degraded'} (${res.data.database?.latencyMs ?? '?'}ms) · Coffee total: ${res.data.desk?.coffeeCount ?? coffeeCount}`,
                   res.data.demo
-                    ? `NearU demo (${res.data.demo.url}): ${res.data.demo.ok ? `HTTP ${res.data.demo.status} (${res.data.demo.latencyMs}ms)` : 'unreachable'}`
+                    ? `NearU demo (${res.data.demo.url}): ${res.data.demo.ok ? `HTTP ${res.data.demo.status}${res.data.demo.latencyMs != null ? ` (${res.data.demo.latencyMs}ms)` : ''}` : 'unreachable'}`
                     : `Local desk clock: ${getColomboTime()} UTC+5:30`,
                   `OpenAPI Docs: ${API_DOCS_URL}`,
                 ],
@@ -260,10 +292,13 @@ export function useEngineeringConsole({
         setEntries((prev) => [
           ...prev,
           promptEntry,
-          { id: pendingId, kind: 'system', text: 'Fetching cached GitHub & Medium feed from api.thimira.tech ...' },
+          { id: pendingId, kind: 'system', text: `Fetching cached GitHub & Medium feed from ${API_HOST} ...` },
         ]);
+        busyRef.current = true;
         setBusy(true);
         const res = await fetchActivity();
+        busyRef.current = false;
+        if (!mountedRef.current) return;
         setBusy(false);
 
         if (res.ok && res.data) {
@@ -345,12 +380,15 @@ export function useEngineeringConsole({
           promptEntry,
           { id: pendingId, kind: 'system', text: 'Querying Cloudflare Workers AI (LLaMA 3.3 70B) ...' },
         ]);
+        busyRef.current = true;
         setBusy(true);
         const res = await askPortfolioAI(question);
+        busyRef.current = false;
+        if (!mountedRef.current) return;
         setBusy(false);
 
         if (res.ok && res.data?.answer) {
-          onStatusToast?.('Workers AI answered with citations');
+          onStatusToast?.(res.data.cached ? 'Workers AI answered (edge cache)' : 'Workers AI answered with citations');
           setEntries((prev) =>
             prev.map((e) =>
               e.id === pendingId

@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useEffect } from 'react';
+import React, { useMemo, useRef, useState, useEffect } from 'react';
 import {
   ArrowUpRight,
   Check,
@@ -17,6 +17,7 @@ import {
 import { SectionTitle } from './PortfolioSections';
 import useReveal from '../hooks/useReveal';
 import { submitContactMessage } from '../services/portfolioApi';
+import { toSafeHref } from '../utils/safeHref';
 
 const CONTACT_TOPICS = [
   'Internship Opportunity',
@@ -68,7 +69,9 @@ export function mergePublications(staticPublications = [], liveArticles = []) {
   const freshLive = [];
   liveArticles.forEach((article, idx) => {
     if (!article?.title || !article?.url) return;
-    const key = mediumArticleKey(article.url);
+    const safeUrl = toSafeHref(article.url, '');
+    if (!safeUrl) return;
+    const key = mediumArticleKey(safeUrl);
     const titleKey = normalizeArticleTitle(article.title);
     if ((key && seenKeys.has(key)) || (titleKey && seenTitles.has(titleKey))) return;
     if (key) seenKeys.add(key);
@@ -77,7 +80,7 @@ export function mergePublications(staticPublications = [], liveArticles = []) {
       id: `rss-${key || idx}`,
       title: article.title,
       topic: 'Medium RSS',
-      url: article.url,
+      url: safeUrl,
       date: formatArticleDate(article.publishedAt),
       readTime: 'Live on Medium',
       isLiveRss: true,
@@ -126,7 +129,7 @@ export const AchievementsAwards = React.memo(({ data, publications, liveArticles
               <p className="award-desc">{award.description}</p>
               {award.certificateUrl && (
                 <a
-                  href={award.certificateUrl}
+                  href={toSafeHref(award.certificateUrl)}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={`View certificate for ${award.title} (PDF)`}
@@ -163,7 +166,7 @@ export const AchievementsAwards = React.memo(({ data, publications, liveArticles
           {mergedPublications.map((pub) => (
             <a
               key={pub.id}
-              href={pub.url}
+              href={toSafeHref(pub.url)}
               target="_blank"
               rel="noopener noreferrer"
               className="publication-row"
@@ -243,15 +246,24 @@ export const ExperienceTimeline = React.memo(({ data }) => (
 
 export const Contact = React.memo(({ data, socialLinks, copyToClipboard, copiedType, copyFeedback }) => {
   const ref = useReveal();
+  const successHeadingRef = useRef(null);
   const [formStatus, setFormStatus] = useState('idle');
   const [formError, setFormError] = useState('');
+  const [offlineError, setOfflineError] = useState(false);
   const [topic, setTopic] = useState(CONTACT_TOPICS[0]);
   const [receipt, setReceipt] = useState(null);
+
+  useEffect(() => {
+    if (formStatus === 'success') {
+      successHeadingRef.current?.focus();
+    }
+  }, [formStatus]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setFormStatus('submitting');
     setFormError('');
+    setOfflineError(false);
 
     const form = e.target;
     const formData = new FormData(form);
@@ -267,12 +279,13 @@ export const Contact = React.memo(({ data, socialLinks, copyToClipboard, copiedT
 
     if (res.ok) {
       setReceipt({
-        id: res.data?.id ?? 0,
+        ref: res.data?.ref || (res.data?.id > 0 ? `#${res.data.id}` : ''),
         topic: res.data?.topic || topic,
       });
       setFormStatus('success');
       form.reset();
     } else if (res.offline) {
+      setOfflineError(true);
       setFormError('Network error. Please email me directly at ' + data.email);
       setFormStatus('error');
     } else {
@@ -294,9 +307,9 @@ export const Contact = React.memo(({ data, socialLinks, copyToClipboard, copiedT
       <div ref={ref} className="contact-content">
         <div className="contact-grid">
           <div className="contact-intro">
-            <h3>Your next engineer?</h3>
+            <p className="contact-kicker mono-meta">OPEN FOR INTERNSHIPS</p>
             <p className="contact-lead">
-              I&apos;m looking for a software engineering internship, with a focus on backend development, cloud systems, and AI. If your team is building something interesting, I&apos;d love to hear from you.
+              I&apos;m looking for a software engineering or DevOps internship focused on backend systems, cloud infrastructure, and AI. If your team is building something interesting, I&apos;d love to hear from you.
             </p>
 
             <a className="button button-primary contact-primary" href={`mailto:${data.email}`}>
@@ -447,13 +460,13 @@ export const Contact = React.memo(({ data, socialLinks, copyToClipboard, copiedT
                 <div className="contact-success-icon" aria-hidden="true">
                   <Check size={26} />
                 </div>
-                <h4>Message Sent Successfully</h4>
+                <h4 ref={successHeadingRef} tabIndex={-1}>Message Sent Successfully</h4>
                 <p>
                   Thank you for reaching out! Your note is saved in my Cloudflare D1 inbox and I&apos;ll get back to you shortly.
                 </p>
-                {receipt?.id > 0 && (
+                {receipt?.ref && (
                   <p className="contact-receipt mono-meta">
-                    Ref #{receipt.id} · {receipt.topic}
+                    Ref {receipt.ref} · {receipt.topic}
                   </p>
                 )}
                 <button
@@ -472,7 +485,17 @@ export const Contact = React.memo(({ data, socialLinks, copyToClipboard, copiedT
               <form onSubmit={handleSubmit} className="contact-form">
                 {formStatus === 'error' && (
                   <div role="alert" className="contact-error">
-                    {formError || 'Something went wrong. Please try again.'}
+                    {offlineError ? (
+                      <>
+                        Network error. Please email me directly at{' '}
+                        <a href={`mailto:${data.email}`} className="contact-site-link">
+                          {data.email}
+                        </a>
+                        .
+                      </>
+                    ) : (
+                      formError || 'Something went wrong. Please try again.'
+                    )}
                   </div>
                 )}
                 <fieldset className="contact-topic-group">
@@ -504,13 +527,15 @@ export const Contact = React.memo(({ data, socialLinks, copyToClipboard, copiedT
                 </div>
                 <div className="contact-field">
                   <label htmlFor="contact-name">
-                    Your Name <span className="required-mark">*</span>
+                    Your Name <span className="required-mark" aria-hidden="true">*</span>
                   </label>
                   <input
                     type="text"
                     id="contact-name"
                     name="name"
                     placeholder="Name"
+                    minLength={2}
+                    maxLength={100}
                     required
                     disabled={formStatus === 'submitting'}
                     autoComplete="name"
@@ -518,13 +543,14 @@ export const Contact = React.memo(({ data, socialLinks, copyToClipboard, copiedT
                 </div>
                 <div className="contact-field">
                   <label htmlFor="contact-email">
-                    Your Email <span className="required-mark">*</span>
+                    Your Email <span className="required-mark" aria-hidden="true">*</span>
                   </label>
                   <input
                     type="email"
                     id="contact-email"
                     name="email"
                     placeholder="email@example.com"
+                    maxLength={160}
                     required
                     disabled={formStatus === 'submitting'}
                     autoComplete="email"
@@ -532,13 +558,15 @@ export const Contact = React.memo(({ data, socialLinks, copyToClipboard, copiedT
                 </div>
                 <div className="contact-field">
                   <label htmlFor="contact-message">
-                    Message <span className="required-mark">*</span>
+                    Message <span className="required-mark" aria-hidden="true">*</span>
                   </label>
                   <textarea
                     id="contact-message"
                     name="message"
                     rows="4"
                     placeholder="Your message..."
+                    minLength={5}
+                    maxLength={2000}
                     required
                     disabled={formStatus === 'submitting'}
                   />
@@ -574,7 +602,7 @@ export const ScrollToTop = () => {
   const [aboveFooter, setAboveFooter] = useState(false);
 
   useEffect(() => {
-    const toggle = () => setIsVisible(window.scrollY > 300);
+    const toggle = () => setIsVisible(window.scrollY > 400);
     toggle();
     window.addEventListener('scroll', toggle, { passive: true });
     return () => window.removeEventListener('scroll', toggle);
@@ -597,19 +625,19 @@ export const ScrollToTop = () => {
       {isVisible && (
         <button
           type="button"
-          onClick={() => window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })}
+          onClick={() => window.scrollTo({ top: 0, behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })}
           aria-label="Scroll to top"
           data-above-footer={aboveFooter}
           className="scroll-top"
         >
-          <ChevronUp size={20} aria-hidden="true" />
+          <ChevronUp size={18} aria-hidden="true" />
         </button>
       )}
     </>
   );
 };
 
-export const Footer = ({ data, onOpenConsole }) => (
+export const Footer = React.memo(({ data, onOpenConsole }) => (
   <footer className="site-footer">
     <div className="footer-left">
       <p className="footer-copy">
@@ -641,4 +669,4 @@ export const Footer = ({ data, onOpenConsole }) => (
       </a>
     </div>
   </footer>
-);
+));

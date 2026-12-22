@@ -4,16 +4,26 @@ import { Simulate } from 'react-dom/test-utils';
 import App from './App';
 import { AchievementsAwards, mergePublications } from './components/SupportingSections';
 import portfolioData from './data/portfolio';
+import { __resetRevealSharedStateForTests } from './hooks/useReveal';
 
 let container;
 let root;
 let observers;
+const originalFetch = global.fetch;
 
-beforeEach(() => {
+beforeEach(async () => {
+  __resetRevealSharedStateForTests();
   localStorage.clear();
   document.documentElement.classList.remove('dark');
-  window.matchMedia = vi.fn((query) => ({ matches: false, media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
-  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+  document.body.style.overflow = '';
+  Object.defineProperty(window, 'scrollY', { configurable: true, value: 0 });
+  global.fetch = vi.fn().mockRejectedValue(new Error('offline in test'));
+  window.matchMedia = vi.fn((query) => ({
+    matches: false,
+    media: query,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
   observers = [];
   window.IntersectionObserver = class {
     constructor(callback) { this.callback = callback; this.targets = []; observers.push(this); }
@@ -25,17 +35,25 @@ beforeEach(() => {
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
-  act(() => root.render(<App />));
+  await act(async () => {
+    root.render(<App />);
+  });
 });
 
 afterEach(() => {
   act(() => root.unmount());
   container.remove();
+  document.body.style.overflow = '';
+  Object.defineProperty(window, 'scrollY', { configurable: true, value: 0 });
+  global.fetch = originalFetch;
+  __resetRevealSharedStateForTests();
   vi.restoreAllMocks();
 });
 
-test('presents selected projects with internship availability and accurate team contributions', () => {
-  expect([...container.querySelectorAll('main > section')].map((section) => section.id)).toEqual(['projects', 'about', 'experience', 'achievements', 'certifications', 'contact']);
+test('presents selected projects with CV-verified architecture, dates, and team contributions', () => {
+  expect([...container.querySelectorAll('main > section')].map((section) => section.id)).toEqual([
+    'projects', 'about', 'experience', 'achievements', 'certifications', 'contact',
+  ]);
   expect(container.querySelectorAll('h1')).toHaveLength(1);
   expect([...container.querySelectorAll('.selected-project h3')].map((title) => title.textContent)).toEqual([
     expect.stringContaining('NearU'),
@@ -44,13 +62,20 @@ test('presents selected projects with internship availability and accurate team 
     expect.stringContaining('GreenOps'),
     expect.stringContaining('AyurFlow'),
   ]);
+  const nearu = container.querySelector('#project-title-1').closest('article');
+  expect(nearu.textContent).toContain('Nov 2025 – Aug 2026');
+  expect(nearu.textContent).toContain('AWS Lightsail');
+  expect(nearu.textContent).toContain('49%');
+
   const wdi = container.querySelector('#project-title-10').closest('article');
   expect(wdi.textContent).toContain('Rust');
   expect(wdi.querySelector('a[href="https://github.com/thimira20011/windows-dynamic-island"]')).not.toBeNull();
   expect(wdi.querySelector('a[href="https://thimira20011.github.io/windows-dynamic-island/"]')).not.toBeNull();
+
   expect(container.querySelector('.availability').textContent).toContain('internships');
   expect(container.querySelector('#project-title-8').closest('article').textContent).toContain('Built the AI coordination layer');
   expect(container.querySelector('#project-title-8').closest('article').textContent).toContain('three-member team IGNITE');
+
   const ayurflow = container.querySelector('#project-title-9').closest('article');
   expect(ayurflow.textContent).toContain('As Member A');
   expect(ayurflow.textContent).toContain('In development');
@@ -62,7 +87,10 @@ test('filters additional projects without duplicating the selected projects', ()
   const buttons = [...container.querySelectorAll('.project-filters button')];
   act(() => buttons.find((button) => button.textContent === 'AI & Security').click());
   expect(container.querySelectorAll('.small-project')).toHaveLength(1);
-  expect(container.querySelector('.small-project h3').textContent).toContain('ShadowSense');
+  const shadow = container.querySelector('.small-project');
+  expect(shadow.querySelector('h3').textContent).toContain('ShadowSense');
+  expect(shadow.textContent).toContain('CrewAI');
+  expect(shadow.textContent).toContain('ChromaDB');
   expect(container.querySelector('.filter-result').textContent).toBe('1 project in AI & Security');
   expect(buttons.find((button) => button.textContent === 'AI & Security').getAttribute('aria-pressed')).toBe('true');
   act(() => buttons.find((button) => button.textContent === '.NET & Cloud').click());
@@ -72,32 +100,44 @@ test('filters additional projects without duplicating the selected projects', ()
   expect(container.querySelectorAll('.selected-project')).toHaveLength(5);
 });
 
-test('persists theme changes and restores the preference after mounting again', () => {
+test('persists theme changes and restores the preference after mounting again', async () => {
   act(() => container.querySelector('[aria-label="Switch to dark mode"]').click());
   expect(document.documentElement.classList.contains('dark')).toBe(true);
   expect(localStorage.getItem('theme')).toBe('dark');
   expect(container.querySelector('[aria-label="Switch to light mode"]').getAttribute('aria-pressed')).toBe('true');
   act(() => root.unmount());
   root = createRoot(container);
-  act(() => root.render(<App />));
+  await act(async () => {
+    root.render(<App />);
+  });
   expect(document.documentElement.classList.contains('dark')).toBe(true);
 });
 
-test('loads Vercel Analytics once across app remounts', () => {
+test('loads Vercel Analytics once across app remounts', async () => {
   const scripts = () => document.head.querySelectorAll('script[data-sdkn="@vercel/analytics/react"]');
   expect(scripts()).toHaveLength(1);
   expect(scripts()[0].defer).toBe(true);
   act(() => root.unmount());
   root = createRoot(container);
-  act(() => root.render(<App />));
+  await act(async () => {
+    root.render(<App />);
+  });
   expect(scripts()).toHaveLength(1);
 });
 
-test('mobile navigation closes on Escape and returns focus to its trigger', () => {
+test('mobile navigation closes on Escape, outside tap, and returns focus on Escape', () => {
   const button = container.querySelector('[aria-controls="mobile-navigation"]');
   act(() => button.click());
   expect(button.getAttribute('aria-expanded')).toBe('true');
   expect(container.querySelector('#mobile-navigation')).not.toBeNull();
+  expect(container.querySelector('.mobile-nav-backdrop')).not.toBeNull();
+
+  // Outside backdrop tap closes drawer
+  act(() => container.querySelector('.mobile-nav-backdrop').click());
+  expect(container.querySelector('#mobile-navigation')).toBeNull();
+
+  // Reopen and close via Escape returning focus to trigger
+  act(() => button.click());
   act(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
   expect(container.querySelector('#mobile-navigation')).toBeNull();
   expect(button.getAttribute('aria-expanded')).toBe('false');
@@ -109,6 +149,7 @@ test('offers both current résumés and dismisses the résumé chooser with Esca
   const links = [...chooser.querySelectorAll('a')];
   expect(links.map((link) => link.getAttribute('href'))).toEqual(['/cv/Thimira_SE.pdf', '/cv/Thimira_DevOps.pdf']);
   expect(container.querySelector('.hero-buttons .button-primary').getAttribute('href')).toBe('/cv/Thimira_SE.pdf');
+  expect(container.querySelector('.hero-buttons .button-primary').textContent).toContain('SE résumé (PDF)');
   expect(container.querySelector('.hero-cv-alternative a').getAttribute('href')).toBe('/cv/Thimira_DevOps.pdf');
   chooser.open = true;
   act(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
@@ -118,7 +159,10 @@ test('offers both current résumés and dismisses the résumé chooser with Esca
   act(() => document.body.dispatchEvent(new Event('pointerdown', { bubbles: true })));
   expect(chooser.open).toBe(false);
   act(() => container.querySelector('.menu-button').click());
-  expect([...container.querySelectorAll('#mobile-navigation a[href$=".pdf"]')].map((link) => link.getAttribute('href'))).toEqual(['/cv/Thimira_SE.pdf', '/cv/Thimira_DevOps.pdf']);
+  expect([...container.querySelectorAll('#mobile-navigation a[href$=".pdf"]')].map((link) => link.getAttribute('href'))).toEqual([
+    '/cv/Thimira_SE.pdf',
+    '/cv/Thimira_DevOps.pdf',
+  ]);
 });
 
 test('explains GreenOps with its real architecture and retains the original dashboard screenshot', () => {
@@ -166,13 +210,15 @@ test('attributes Aurora to the organizer named on the university-level certifica
   expect(project.textContent).not.toContain('IEEE');
 });
 
-test('preserves all credentials, PDFs, engineering stories, and valid local section links', () => {
+test('preserves all credentials, CV dates, PDFs, engineering stories, and valid local section links', () => {
   expect(container.querySelectorAll('.certificate-card')).toHaveLength(11);
   const newestCredential = container.querySelector('.certificate-card');
   expect(newestCredential.textContent).toContain('GitHub Copilot');
   expect(newestCredential.textContent).toContain('Nov 23, 2026');
   expect(newestCredential.querySelector('a[href="https://learn.microsoft.com/en-us/users/kandewidanalagethimiraniranjayakee-1770/credentials/7474a8fb5ea6cd44"]')).not.toBeNull();
   expect(newestCredential.querySelector('a[href$="/certificates/github-copilot.pdf"]')).not.toBeNull();
+  expect(container.textContent).toContain('DevOps Pre-Requisite Course');
+  expect(container.textContent).toContain('Oct 2025');
   expect(container.querySelectorAll('.selected-project .architecture')).toHaveLength(5);
   expect(container.querySelector('a[href="https://coursera.org/verify/56MSHOTEXYNR"]')).not.toBeNull();
   expect(container.querySelector('a[href$="ai-hackathon-2026-first-runner-up.pdf"]')).not.toBeNull();
@@ -203,37 +249,42 @@ test('architecture steps update their explanation and progress without affecting
   expect(container.querySelector('#case-study-8 .architecture button').getAttribute('aria-pressed')).toBe('true');
 });
 
-test('highlights the AWS leadership role with its dates and description', () => {
+test('highlights the AWS leadership role and CV-aligned Rotaract dates', () => {
   const role = container.querySelector('.timeline-featured');
   expect(role.textContent).toContain('Associate Technical Lead');
   expect(role.textContent).toContain('Current role');
   expect(role.textContent).toContain('Oct 2026 – Present');
   expect(role.textContent).toContain('hands-on lab design');
+  expect(container.querySelector('#experience').textContent).toContain('May 2025 – Present');
 });
 
-test('reduced motion shows supporting content without depending on scroll animation', () => {
+test('reduced motion shows supporting content without depending on scroll animation', async () => {
   act(() => root.unmount());
-  window.matchMedia = vi.fn((query) => ({ matches: query.includes('reduced-motion') }));
+  __resetRevealSharedStateForTests();
+  window.matchMedia = vi.fn((query) => ({ matches: query.includes('reduced-motion'), addEventListener: vi.fn(), removeEventListener: vi.fn() }));
   observers = [];
   root = createRoot(container);
-  act(() => root.render(<App />));
+  await act(async () => {
+    root.render(<App />);
+  });
   expect(container.querySelector('[data-reveal-pending]')).toBeNull();
   expect(container.querySelector('.hero-workbench').dataset.running).toBe('false');
-  expect(container.querySelector('#achievements .opacity-0')).toBeNull();
-  expect(container.querySelector('#contact .opacity-0')).toBeNull();
 });
 
-test('contact form handles a failed submission without clearing the message', async () => {
-  const originalFetch = global.fetch;
-  global.fetch = vi.fn().mockResolvedValue({ ok: false, json: async () => ({ errors: [{ message: 'Please try again later.' }] }) });
-  try {
-    const input = container.querySelector('textarea');
-    input.value = 'I would like to discuss an internship.';
-    await act(async () => Simulate.submit(container.querySelector('#contact form')));
-    expect(container.querySelector('#contact').textContent).toContain('Please try again later.');
-    expect(container.querySelector('textarea').value).toBe('I would like to discuss an internship.');
-    expect(container.querySelector('#contact button[type="submit"]').disabled).toBe(false);
-  } finally { global.fetch = originalFetch; }
+test('contact form handles a failed submission without clearing the message and offers mailto fallback offline', async () => {
+  global.fetch = vi.fn().mockResolvedValue({ ok: false, status: 400, json: async () => ({ errors: [{ message: 'Please try again later.' }] }) });
+  const input = container.querySelector('textarea');
+  input.value = 'I would like to discuss an internship.';
+  await act(async () => Simulate.submit(container.querySelector('#contact form')));
+  expect(container.querySelector('#contact').textContent).toContain('Please try again later.');
+  expect(container.querySelector('textarea').value).toBe('I would like to discuss an internship.');
+  expect(container.querySelector('#contact button[type="submit"]').disabled).toBe(false);
+
+  // Offline error renders clickable mailto link
+  global.fetch = vi.fn().mockRejectedValue(new Error('network down'));
+  await act(async () => Simulate.submit(container.querySelector('#contact form')));
+  const errorBox = container.querySelector('.contact-error');
+  expect(errorBox.querySelector('a[href^="mailto:"]')).not.toBeNull();
 });
 
 test('contact copy announces success and clears the confirmation after its timeout', async () => {
@@ -292,7 +343,7 @@ test('lifts the scroll-to-top control above the footer and renders the X brand i
   });
 });
 
-test('hero workbench island toggles theme, brews coffee, runs inline terminal & tabs, and opens modal console via expand or Ctrl+K', () => {
+test('hero workbench brews coffee consecutively (1 to 2), runs inline terminal, and locks shell when modal console opens', async () => {
   const themeBtn = container.querySelector('.island-theme-btn');
   const brewBtn = container.querySelector('.island-brew-btn');
   const expandBtn = container.querySelector('.island-expand-btn');
@@ -303,12 +354,22 @@ test('hero workbench island toggles theme, brews coffee, runs inline terminal & 
   act(() => themeBtn.click());
   expect(document.documentElement.classList.contains('dark')).toBe(true);
 
-  act(() => brewBtn.click());
+  await act(async () => {
+    brewBtn.click();
+  });
   expect(localStorage.getItem('portfolio_coffee_count')).toBe('1');
   expect(container.querySelector('.island-toast-row').textContent).toContain('Brewed cup #1');
 
+  await act(async () => {
+    brewBtn.click();
+  });
+  expect(localStorage.getItem('portfolio_coffee_count')).toBe('2');
+  expect(container.querySelector('.island-toast-row').textContent).toContain('Brewed cup #2');
+
   const inlineProjectsChip = [...container.querySelectorAll('.wb-chip')].find((btn) => btn.textContent === 'projects');
-  act(() => inlineProjectsChip.click());
+  await act(async () => {
+    inlineProjectsChip.click();
+  });
   expect(container.querySelector('.wb-terminal-output').textContent).toContain('NearU');
   expect(container.querySelector('.wb-terminal-output').textContent).toContain('Windows Dynamic Island');
 
@@ -319,20 +380,33 @@ test('hero workbench island toggles theme, brews coffee, runs inline terminal & 
   act(() => container.querySelector('#wb-tab-pulse').click());
   expect(container.querySelector('.wb-pulse-panel')).not.toBeNull();
 
-  act(() => expandBtn.click());
+  await act(async () => {
+    expandBtn.click();
+  });
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 25));
+  });
   const dialog = container.querySelector('[role="dialog"]');
   expect(dialog).not.toBeNull();
   expect(dialog.textContent).toContain('thimira@edge');
+  expect(container.querySelector('.portfolio-shell').hasAttribute('inert')).toBe(true);
+  expect(document.body.style.overflow).toBe('hidden');
 
   const projectsChip = [...dialog.querySelectorAll('.console-chip')].find((btn) => btn.textContent === 'projects');
-  act(() => projectsChip.click());
+  await act(async () => {
+    projectsChip.click();
+  });
   expect(dialog.textContent).toContain('NearU');
   expect(dialog.textContent).toContain('AyurFlow');
 
   act(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
   expect(container.querySelector('[role="dialog"]')).toBeNull();
+  expect(container.querySelector('.portfolio-shell').hasAttribute('inert')).toBe(false);
+  expect(document.body.style.overflow).toBe('');
 
-  act(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true })));
+  await act(async () => {
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true }));
+  });
   expect(container.querySelector('[role="dialog"]')).not.toBeNull();
 });
 
@@ -353,6 +427,7 @@ test('renders the live edge backend band, visitor blueprint map, and launches AI
   expect(band.querySelector('a[href="https://api.thimira.tech/docs"]')).not.toBeNull();
   expect(band.querySelector('.edge-map-svg')).not.toBeNull();
   expect(band.querySelector('.edge-ping-btn')).not.toBeNull();
+  expect(band.querySelector('.edge-metric-button')).not.toBeNull();
 
   const promptChip = band.querySelector('.edge-prompt-chip');
   await act(async () => {
@@ -363,50 +438,46 @@ test('renders the live edge backend band, visitor blueprint map, and launches AI
   expect(dialog.textContent).toContain('ask ');
 });
 
-test('contact form submits JSON with selected topic and honeypot to /api/contact and displays receipt', async () => {
-  const originalFetch = global.fetch;
+test('contact form submits JSON with selected topic and honeypot to /api/contact and displays opaque ref receipt', async () => {
   const fetchMock = vi.fn().mockResolvedValue({
     ok: true,
     status: 200,
     json: async () => ({
       ok: true,
-      id: 42,
+      ref: 'THM-12AB34CD',
       topic: 'Project Collaboration',
       receivedAt: '2026-12-22T00:00:00.000Z',
     }),
   });
   global.fetch = fetchMock;
 
-  try {
-    const collabTopic = [...container.querySelectorAll('.contact-topic-btn')].find(
-      (btn) => btn.textContent === 'Project Collaboration'
-    );
-    expect(collabTopic).not.toBeNull();
-    act(() => collabTopic.click());
-    expect(collabTopic.getAttribute('aria-pressed')).toBe('true');
+  const collabTopic = [...container.querySelectorAll('.contact-topic-btn')].find(
+    (btn) => btn.textContent === 'Project Collaboration'
+  );
+  expect(collabTopic).not.toBeNull();
+  act(() => collabTopic.click());
+  expect(collabTopic.getAttribute('aria-pressed')).toBe('true');
 
-    container.querySelector('#contact-name').value = 'Jane Doe';
-    container.querySelector('#contact-email').value = 'jane@example.com';
-    container.querySelector('#contact-message').value = 'Let us collaborate on a cloud project.';
+  container.querySelector('#contact-name').value = 'Jane Doe';
+  container.querySelector('#contact-email').value = 'jane@example.com';
+  container.querySelector('#contact-message').value = 'Let us collaborate on a cloud project.';
 
-    await act(async () => Simulate.submit(container.querySelector('#contact form')));
+  await act(async () => Simulate.submit(container.querySelector('#contact form')));
 
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    const [requestUrl, requestInit] = fetchMock.mock.calls[0];
-    expect(requestUrl).toBe('https://api.thimira.tech/api/contact');
-    expect(requestInit.method).toBe('POST');
-    expect(JSON.parse(requestInit.body)).toEqual({
-      name: 'Jane Doe',
-      email: 'jane@example.com',
-      topic: 'Project Collaboration',
-      message: 'Let us collaborate on a cloud project.',
-      website: '',
-    });
-    expect(container.querySelector('#contact').textContent).toContain('Message Sent Successfully');
-    expect(container.querySelector('.contact-receipt').textContent).toContain('Ref #42 · Project Collaboration');
-  } finally {
-    global.fetch = originalFetch;
-  }
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+  const [requestUrl, requestInit] = fetchMock.mock.calls[0];
+  expect(requestUrl).toBe('https://api.thimira.tech/api/contact');
+  expect(requestInit.method).toBe('POST');
+  expect(JSON.parse(requestInit.body)).toEqual({
+    name: 'Jane Doe',
+    email: 'jane@example.com',
+    topic: 'Project Collaboration',
+    message: 'Let us collaborate on a cloud project.',
+    website: '',
+  });
+  expect(container.querySelector('#contact').textContent).toContain('Message Sent Successfully');
+  expect(container.querySelector('.contact-receipt').textContent).toContain('Ref THM-12AB34CD · Project Collaboration');
+  expect(document.activeElement).toBe(container.querySelector('.contact-success h4'));
 });
 
 test('mergePublications prepends new live Medium RSS articles and deduplicates already curated posts', () => {
@@ -417,7 +488,6 @@ test('mergePublications prepends new live Medium RSS articles and deduplicates a
       publishedAt: 'Mon, 21 Dec 2026 10:00:00 GMT',
     },
     {
-      // Matches curated article #1 by trailing Medium hex ID
       title: 'Beyond Coordinates (RSS Duplicate)',
       url: 'https://medium.com/@tnirajaya2001/beyond-coordinates-606b1b536377?source=rss',
       publishedAt: 'Tue, 23 Jun 2026 09:00:00 GMT',

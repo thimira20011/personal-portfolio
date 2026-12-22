@@ -5,4 +5,6 @@ interface Env {
   TELEGRAM_BOT_TOKEN?: string;
   TELEGRAM_CHAT_ID?: string;
   RESEND_API_KEY?: string;
+  GITHUB_TOKEN?: string;
+  RATE_LIMIT_SALT?: string;
 }

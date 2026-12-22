@@ -43,21 +43,9 @@ html[data-keyboard-navigation] .mobile-links { animation: none; }
   0% { transform: scale(.86); stroke-opacity: .55; }
   100% { transform: scale(1.32); stroke-opacity: 0; }
 }
-@keyframes ambient-drift-far {
-  from { transform: translate3d(0, 3px, 0); }
-  to { transform: translate3d(4px, -7px, 0); }
-}
-@keyframes ambient-drift-near {
-  from { transform: translate3d(0, -3px, 0); }
-  to { transform: translate3d(-3px, 7px, 0); }
-}
-@keyframes ambient-signal {
-  0%, 70%, 100% { opacity: .16; }
-  82% { opacity: .5; }
-}
-@keyframes ambient-graphic-breathe {
-  0%, 100% { opacity: .08; }
-  50% { opacity: .16; }
+@keyframes ambient-settle {
+  from { opacity: 0; transform: translate3d(0, 6px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 @media (prefers-reduced-motion: no-preference) {
   [data-reveal-pending] { opacity: 0; }
@@ -65,32 +53,35 @@ html[data-keyboard-navigation] .mobile-links { animation: none; }
   .hero-line + .hero-line > span { animation-delay: 140ms; }
   .hero-description { animation: arrive 700ms var(--ease-out) 220ms backwards; }
   .hero-buttons { animation: arrive 600ms var(--ease-out) 280ms backwards; }
+  .hero-cv-alternative { animation: arrive 600ms var(--ease-out) 310ms backwards; }
   .hero-socials { animation: arrive 600ms var(--ease-out) 340ms backwards; }
   .hero-visual { animation: workspace-arrive 900ms var(--ease-out) 140ms backwards; }
   .proof-strip { animation: arrive 700ms var(--ease-out) 360ms backwards; }
   .mobile-links { transform-origin: top right; animation: arrive 200ms var(--ease-out) backwards; }
   .engineering-console { animation: console-arrive 200ms var(--ease-out) backwards; }
-  .blueprint-packet-stream { animation: packet-flow 1.8s linear infinite; }
-  .architecture[data-paused='true'] .blueprint-packet-stream { animation-play-state: paused; }
-  .island-dot::after { animation: island-pulse 2.2s ease-out infinite; }
-  .wb-packet-stream { animation: packet-flow 2.4s linear infinite; }
-  .wb-stream-d1 { animation-delay: -.4s; }
-  .wb-stream-ai { animation-delay: -.9s; }
-  .wb-stream-origin { animation-delay: -1.4s; }
-  .wb-edge-halo { animation: edge-radar 2.8s ease-out infinite; }
-  .hero-workbench[data-probing='true'] .wb-packet-stream { animation-duration: .55s; stroke-width: 3.4; opacity: 1; }
-  .hero-workbench[data-probing='true'] .wb-edge-halo { animation-duration: .8s; stroke-opacity: .85; }
+
+  /* Finite (<5s) automatic animations per WCAG 2.2.2; interactive probing replays on demand */
+  .blueprint-packet-stream { animation: packet-flow 1.4s linear 3; }
+  .architecture[data-paused='true'] .blueprint-packet-stream { animation: none; }
+  .island-dot::after { animation: island-pulse 1.5s ease-out 3; }
+  .wb-packet-stream { animation: packet-flow 1.5s linear 3; }
+  .wb-stream-d1 { animation-delay: .15s; }
+  .wb-stream-ai { animation-delay: .3s; }
+  .wb-stream-origin { animation-delay: .45s; }
+  .wb-edge-halo { animation: edge-radar 1.5s ease-out 3; }
+
+  /* Active live probe & hover trigger fresh kinetic trace motion */
+  .hero-workbench[data-probing='true'] .island-dot::after { animation: island-pulse .9s ease-out infinite; }
+  .hero-workbench[data-probing='true'] .wb-packet-stream { animation: packet-flow .55s linear infinite; stroke-width: 3.4; opacity: 1; }
+  .hero-workbench[data-probing='true'] .wb-edge-halo { animation: edge-radar .8s ease-out infinite; stroke-opacity: .85; }
   .hero-workbench[data-running='false'] .island-dot::after,
   .hero-workbench[data-running='false'] .wb-packet-stream,
   .hero-workbench[data-running='false'] .wb-edge-halo { animation-play-state: paused; }
-  .ambient-layer-far { animation: ambient-drift-far 24s var(--ease-in-out) infinite alternate; }
-  .ambient-layer-near { animation: ambient-drift-near 18s var(--ease-in-out) infinite alternate; }
-  .ambient-pixel-accent { animation: ambient-signal 16s ease infinite; }
-  .ambient-glyph { animation: ambient-graphic-breathe 18s ease infinite; }
-  .ambient-glyph.glyph-1 { animation-delay: -6s; }
-  .ambient-glyph.glyph-2 { animation-delay: -12s; }
-  .ambient-background[data-running='false'] .ambient-layer, .ambient-background[data-running='false'] .ambient-pixel-accent { animation-play-state: paused; }
-  .ambient-background[data-running='false'] .ambient-glyph { animation-play-state: paused; }
+
+  .ambient-layer-far { animation: ambient-settle 1.4s var(--ease-out) backwards; }
+  .ambient-layer-near { animation: ambient-settle 1.8s var(--ease-out) 120ms backwards; }
+  .ambient-background[data-running='false'] .ambient-layer { animation: none; }
+
   details[open] > :not(summary) { animation: arrive 240ms var(--ease-out); }
   html[data-keyboard-navigation] details[open] > :not(summary), html[data-keyboard-navigation] .hero-line > span { animation: none; }
 }
@@ -107,6 +98,7 @@ html[data-keyboard-navigation] .mobile-links { animation: none; }
   .selected-project:hover .project-image img { transform: scale(1.04); }
   .architecture button:hover { border-color: var(--accent); }
   .project-filters button:hover:not([aria-pressed='true']) { background: var(--accent-soft); }
+  .wb-trace-stage:hover .wb-packet-stream { animation: packet-flow 1.4s linear infinite; }
 }
 @media (prefers-reduced-motion: reduce) {
   html, * { scroll-behavior: auto !important; }

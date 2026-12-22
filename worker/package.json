@@ -13,8 +13,8 @@
     "db:migrate:remote": "wrangler d1 migrations apply thimira-portfolio-db --remote"
   },
   "devDependencies": {
-    "typescript": "latest",
-    "vitest": "latest",
-    "wrangler": "latest"
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.176.2"
   }
 }

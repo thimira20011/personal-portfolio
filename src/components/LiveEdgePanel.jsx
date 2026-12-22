@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Activity, ArrowUpRight, Coffee, GitCommit, MapPin, Radio, Sparkles } from 'lucide-react';
-import { API_DOCS_URL, fetchPings, sendVisitorPing } from '../services/portfolioApi';
+import { API_DOCS_URL, API_HOST, fetchPings, sendVisitorPing } from '../services/portfolioApi';
+import { toSafeHref } from '../utils/safeHref';
 
 const CONTINENT_DOTS = [
   // North America
@@ -36,19 +37,50 @@ const SUGGESTED_PROMPTS = [
   'What did he build on AyurFlow?',
 ];
 
-export default function LiveEdgePanel({ coffeeCount = 0, health = null, activity = null, onAskPrompt }) {
+export default function LiveEdgePanel({ coffeeCount = 0, health = null, activity = null, onBrewCoffee, onAskPrompt }) {
+  const bandRef = useRef(null);
+  const fetchedPingsRef = useRef(false);
   const [pingsData, setPingsData] = useState({ pings: [], stats: { total: 0, countries: 0 }, viewer: null });
   const [pingStatus, setPingStatus] = useState('idle');
   const [pingMessage, setPingMessage] = useState('');
+  const [brewing, setBrewing] = useState(false);
 
+  // Defer /api/pings fetch until the footer edge band approaches the viewport.
   useEffect(() => {
     let active = true;
-    fetchPings().then((p) => {
-      if (!active) return;
-      if (p.ok && p.data) setPingsData(p.data);
-    });
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+
+    const loadPings = () => {
+      if (fetchedPingsRef.current) return;
+      fetchedPingsRef.current = true;
+      fetchPings({ signal: controller?.signal }).then((p) => {
+        if (active && p.ok && p.data) setPingsData(p.data);
+      });
+    };
+
+    if (!window.IntersectionObserver || !bandRef.current) {
+      loadPings();
+      return () => {
+        active = false;
+        controller?.abort();
+      };
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          observer.disconnect();
+          loadPings();
+        }
+      },
+      { rootMargin: '250px 0px' }
+    );
+    observer.observe(bandRef.current);
+
     return () => {
       active = false;
+      observer.disconnect();
+      controller?.abort();
     };
   }, []);
 
@@ -73,6 +105,13 @@ export default function LiveEdgePanel({ coffeeCount = 0, health = null, activity
     }
   };
 
+  const handleCoffeeTileClick = async () => {
+    if (!onBrewCoffee || brewing) return;
+    setBrewing(true);
+    await onBrewCoffee();
+    setBrewing(false);
+  };
+
   const homePoint = projectCoords(HOME_COORDS.lat, HOME_COORDS.lon);
   const uniqueCities = [];
   const seen = new Set();
@@ -85,8 +124,10 @@ export default function LiveEdgePanel({ coffeeCount = 0, health = null, activity
     if (uniqueCities.length >= 6) break;
   }
 
+  const displayedCoffee = Math.max(coffeeCount, health?.desk?.coffeeCount ?? 0);
+
   return (
-    <aside className="edge-telemetry-band" aria-label="Live edge backend and visitor ping map">
+    <aside ref={bandRef} className="edge-telemetry-band" aria-label="Live edge backend and visitor ping map">
       <div className="edge-band-head">
         <div>
           <p className="edge-eyebrow mono-meta">
@@ -96,12 +137,12 @@ export default function LiveEdgePanel({ coffeeCount = 0, health = null, activity
           <h2>This portfolio runs on a real edge API.</h2>
         </div>
         <a
-          href={API_DOCS_URL}
+          href={toSafeHref(API_DOCS_URL)}
           target="_blank"
           rel="noopener noreferrer"
           className="edge-docs-link mono-meta"
         >
-          <span>api.thimira.tech/docs</span>
+          <span>{API_HOST}/docs</span>
           <ArrowUpRight size={14} aria-hidden="true" />
         </a>
       </div>
@@ -117,25 +158,44 @@ export default function LiveEdgePanel({ coffeeCount = 0, health = null, activity
               <strong className="mono-meta">
                 {health?.ok
                   ? `200 OK · ${health.edge?.colo || 'EDGE'}`
-                  : 'api.thimira.tech'}
+                  : API_HOST}
               </strong>
               <small className="mono-meta">
-                {health?.database?.ok
+                {health?.database?.ok && health.database.latencyMs != null
                   ? `D1 ${health.database.latencyMs}ms · ${health.desk?.colomboTime || ''} LK`
                   : 'Cloudflare Workers + D1'}
               </small>
             </div>
 
-            <div className="edge-metric-tile">
-              <span className="edge-metric-label mono-meta">
-                <Coffee size={13} aria-hidden="true" />
-                Desk Coffee
-              </span>
-              <strong className="mono-meta">
-                {Math.max(coffeeCount, health?.desk?.coffeeCount ?? 0)} brewed
-              </strong>
-              <small className="mono-meta">Click hero mug to pour</small>
-            </div>
+            {onBrewCoffee ? (
+              <button
+                type="button"
+                className="edge-metric-tile edge-metric-button"
+                onClick={handleCoffeeTileClick}
+                disabled={brewing}
+                aria-label={`Brew a cup of coffee on Cloudflare D1 (${displayedCoffee} brewed)`}
+              >
+                <span className="edge-metric-label mono-meta">
+                  <Coffee size={13} aria-hidden="true" />
+                  Workbench Coffee
+                </span>
+                <strong className="mono-meta">
+                  {displayedCoffee} brewed
+                </strong>
+                <small className="mono-meta">{brewing ? 'Syncing to D1…' : 'Click to brew · D1 synced'}</small>
+              </button>
+            ) : (
+              <div className="edge-metric-tile">
+                <span className="edge-metric-label mono-meta">
+                  <Coffee size={13} aria-hidden="true" />
+                  Workbench Coffee
+                </span>
+                <strong className="mono-meta">
+                  {displayedCoffee} brewed
+                </strong>
+                <small className="mono-meta">Synced via Cloudflare D1</small>
+              </div>
+            )}
 
             <div className="edge-metric-tile">
               <span className="edge-metric-label mono-meta">NearU Probe</span>
@@ -147,7 +207,7 @@ export default function LiveEdgePanel({ coffeeCount = 0, health = null, activity
                   : 'nearusab.me'}
               </strong>
               <small className="mono-meta">
-                {health?.demo?.latencyMs ? `${health.demo.latencyMs}ms HEAD probe` : '5-min cached check'}
+                {health?.demo?.latencyMs != null ? `${health.demo.latencyMs}ms HEAD probe` : '5-min cached check'}
               </small>
             </div>
           </div>
@@ -159,7 +219,7 @@ export default function LiveEdgePanel({ coffeeCount = 0, health = null, activity
             </div>
             {activity?.github?.latestPush ? (
               <a
-                href={activity.github.latestPush.url}
+                href={toSafeHref(activity.github.latestPush.url)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="edge-commit-link"

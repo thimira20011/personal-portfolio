@@ -2,6 +2,10 @@ node_modules
 dist
 build
 .env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
 .DS_Store
 *.log
 npm-debug.log*
@@ -10,4 +14,4 @@ yarn-error.log*
 coverage
 tmp/
 .taste-skill/
-.impeccable/review/
+.impeccable/

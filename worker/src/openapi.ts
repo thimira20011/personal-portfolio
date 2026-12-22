@@ -2,9 +2,9 @@ export const OPENAPI_SPEC = {
   openapi: '3.1.0',
   info: {
     title: 'Thimira Portfolio Edge API',
-    version: '1.0.0',
+    version: '1.2.0',
     description:
-      'Production Cloudflare Worker powering live telemetry, shared pixel-desk state, anonymous edge-geolocated visitor pings, cached GitHub/Medium activity, and grounded Workers AI Q&A for www.thimira.tech.',
+      'Production Cloudflare Worker powering the Hero Engineering Workbench, Edge Trace probes, anonymous visitor blueprint pings, cached GitHub/Medium activity, grounded Workers AI Q&A, and first-party D1 contact intake for www.thimira.tech.',
     contact: {
       name: 'Thimira Niranjaya Keerthiwansha',
       url: 'https://www.thimira.tech/',
@@ -15,9 +15,10 @@ export const OPENAPI_SPEC = {
   paths: {
     '/api/health': {
       get: {
-        summary: 'Edge runtime health, D1 latency, and live NearU probe',
+        summary: 'Edge runtime health, D1 latency, desk coffee count, and cached NearU probe',
         responses: {
           '200': { description: 'Healthy response with edge PoP, D1 query latency, and demo status' },
+          '503': { description: 'Degraded — Cloudflare D1 unavailable' },
         },
       },
     },
@@ -27,35 +28,37 @@ export const OPENAPI_SPEC = {
         responses: { '200': { description: 'Current counter value and last updated timestamp' } },
       },
       post: {
-        summary: 'Increment global coffee count (rate-limited per hashed IP)',
+        summary: 'Increment global coffee count (atomic D1 rate limit per hashed IP)',
         responses: {
           '200': { description: 'Updated counter value' },
+          '403': { description: 'Disallowed cross-origin request' },
           '429': { description: 'Rate limit exceeded' },
         },
       },
     },
     '/api/activity': {
       get: {
-        summary: 'Cached live GitHub activity & Medium RSS publications (10-min D1 TTL)',
-        responses: { '200': { description: 'GitHub stats/latest push and Medium articles' } },
+        summary: 'Cached live GitHub activity & Medium RSS publications (10-min D1 TTL, stale-while-revalidate)',
+        responses: { '200': { description: 'GitHub stats/latest push/recent repos and Medium articles' } },
       },
     },
     '/api/pings': {
       get: {
         summary: 'List recent anonymous spatial visitor pings (coarse city/country, zero PII)',
-        responses: { '200': { description: 'Recent pings and unique country stats' } },
+        responses: { '200': { description: 'Recent pings and lifetime/country stats' } },
       },
       post: {
         summary: 'Record an anonymous edge-geolocated visitor ping using request.cf',
         responses: {
           '200': { description: 'Recorded ping and refreshed stats' },
+          '403': { description: 'Disallowed cross-origin request' },
           '429': { description: 'Rate limit exceeded (1 ping per 15 min)' },
         },
       },
     },
     '/api/ask': {
       post: {
-        summary: 'Grounded recruiter Q&A powered by Cloudflare Workers AI (LLaMA 3.3 70B)',
+        summary: 'Grounded recruiter Q&A powered by Cloudflare Workers AI (LLaMA 3.3 70B) with D1 prompt caching & daily cap',
         requestBody: {
           required: true,
           content: {
@@ -73,6 +76,9 @@ export const OPENAPI_SPEC = {
         responses: {
           '200': { description: 'Grounded answer with cited portfolio section links' },
           '400': { description: 'Invalid question payload' },
+          '403': { description: 'Disallowed cross-origin request' },
+          '413': { description: 'Payload exceeds 8 KB limit' },
+          '415': { description: 'Content-Type must be application/json' },
           '429': { description: 'Rate limit exceeded' },
         },
       },
@@ -89,24 +95,51 @@ export const OPENAPI_SPEC = {
                 required: ['name', 'email', 'message'],
                 properties: {
                   name: { type: 'string', minLength: 2, maxLength: 100 },
-                  email: { type: 'string', format: 'email' },
-                  topic: { type: 'string', maxLength: 60 },
+                  email: { type: 'string', format: 'email', maxLength: 160 },
+                  topic: {
+                    type: 'string',
+                    enum: ['Internship Opportunity', 'Project Collaboration', 'Technical Question', 'General'],
+                  },
                   message: { type: 'string', minLength: 5, maxLength: 2000 },
-                  website: { type: 'string', description: 'Anti-spam honeypot (must stay empty)' },
                 },
               },
             },
           },
         },
         responses: {
-          '200': { description: 'Message saved to D1 edge inbox' },
+          '200': { description: 'Message saved to D1 edge inbox with opaque reference code' },
           '400': { description: 'Validation error' },
+          '403': { description: 'Disallowed cross-origin request' },
+          '413': { description: 'Payload exceeds 8 KB limit' },
+          '415': { description: 'Content-Type must be application/json' },
           '429': { description: 'Rate limit exceeded (3 per 15 min)' },
         },
       },
     },
   },
 } as const;
+
+export const DOCS_INLINE_SCRIPT = `
+document.addEventListener('click', async (event) => {
+  const btn = event.target instanceof Element ? event.target.closest('button[data-try-path]') : null;
+  if (!btn) return;
+  const path = btn.getAttribute('data-try-path');
+  const targetId = btn.getAttribute('data-try-target');
+  const el = targetId ? document.getElementById(targetId) : null;
+  if (!path || !el) return;
+  el.classList.add('open');
+  el.textContent = 'Fetching ' + path + '...';
+  try {
+    const t0 = performance.now();
+    const r = await fetch(path);
+    const data = await r.json();
+    const ms = Math.round(performance.now() - t0);
+    el.textContent = '// HTTP ' + r.status + ' (' + ms + 'ms)\\n' + JSON.stringify(data, null, 2);
+  } catch (e) {
+    el.textContent = 'Request failed: ' + e;
+  }
+});
+`.trim();
 
 export function renderDocsHtml(): string {
   return `<!DOCTYPE html>
@@ -115,6 +148,8 @@ export function renderDocsHtml(): string {
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>api.thimira.tech — Portfolio Edge API Docs</title>
+  <meta name="description" content="Interactive OpenAPI 3.1 documentation for the Cloudflare Workers, D1, and Workers AI backend powering www.thimira.tech." />
+  <link rel="canonical" href="https://api.thimira.tech/docs" />
   <style>
     :root { --page:#171714; --surface:#20201b; --alt:#2b2a23; --ink:#eee5d5; --muted:#c9beab; --sand:#c3a47d; --line:#444236; --accent:#c4f464; --on-accent:#20251a; --mono:ui-monospace,Consolas,Menlo,monospace; }
     * { box-sizing:border-box; }
@@ -143,57 +178,42 @@ export function renderDocsHtml(): string {
   <main>
     <p class="eyebrow">Cloudflare Workers · TypeScript · D1 · Workers AI</p>
     <h1>api.thimira.tech</h1>
-    <p class="lead">Live edge backend powering the interactive pixel workspace, spatial visitor blueprint, GitHub &amp; Medium cache, and grounded recruiter Q&amp;A on <a href="https://www.thimira.tech/">www.thimira.tech</a>.</p>
+    <p class="lead">Live edge backend powering the Hero Engineering Workbench, Edge Trace probes, spatial visitor blueprint, GitHub &amp; Medium cache, and grounded recruiter Q&amp;A on <a href="https://www.thimira.tech/">www.thimira.tech</a>.</p>
     <div class="bar">
       <a class="pill" href="/openapi.json">OpenAPI 3.1 JSON ↗</a>
       <a class="pill" href="/api/health">Live Health JSON ↗</a>
       <a class="pill" href="https://www.thimira.tech/">Back to Portfolio ↗</a>
     </div>
     <div class="card">
-      <div class="head"><div class="route"><span class="method">GET</span>/api/health</div><button onclick="tryGet('/api/health','out-health')">Try live</button></div>
-      <p class="desc">Measures Cloudflare D1 latency, reports edge PoP &amp; Sri Lanka time, and returns cached health of nearusab.me.</p>
+      <div class="head"><div class="route"><span class="method">GET</span>/api/health</div><button type="button" data-try-path="/api/health" data-try-target="out-health">Try live</button></div>
+      <p class="desc">Measures Cloudflare D1 latency, reports edge PoP, coffee count &amp; Sri Lanka time, and returns cached health of nearusab.me.</p>
       <pre id="out-health"></pre>
     </div>
     <div class="card">
-      <div class="head"><div class="route"><span class="method">GET</span><span class="method post">POST</span>/api/desk/coffee</div><button onclick="tryGet('/api/desk/coffee','out-coffee')">Try GET</button></div>
-      <p class="desc">Global atomic D1 coffee counter wired to the hero pixel mug, protected by hashed-IP rate limiting.</p>
+      <div class="head"><div class="route"><span class="method">GET</span><span class="method post">POST</span>/api/desk/coffee</div><button type="button" data-try-path="/api/desk/coffee" data-try-target="out-coffee">Try GET</button></div>
+      <p class="desc">Global atomic D1 coffee counter wired to the Hero Workbench Dynamic Island, protected by atomic hashed-IP rate limiting.</p>
       <pre id="out-coffee"></pre>
     </div>
     <div class="card">
-      <div class="head"><div class="route"><span class="method">GET</span>/api/activity</div><button onclick="tryGet('/api/activity','out-activity')">Try live</button></div>
-      <p class="desc">10-minute D1-cached GitHub profile/commits and Medium RSS technical articles.</p>
+      <div class="head"><div class="route"><span class="method">GET</span>/api/activity</div><button type="button" data-try-path="/api/activity" data-try-target="out-activity">Try live</button></div>
+      <p class="desc">10-minute D1-cached GitHub profile/commits/repos and Medium RSS technical articles with stale-while-revalidate refresh.</p>
       <pre id="out-activity"></pre>
     </div>
     <div class="card">
-      <div class="head"><div class="route"><span class="method">GET</span><span class="method post">POST</span>/api/pings</div><button onclick="tryGet('/api/pings','out-pings')">Try GET</button></div>
-      <p class="desc">Anonymous edge-geolocated visitor pings (city, country, 1-decimal coords — zero PII).</p>
+      <div class="head"><div class="route"><span class="method">GET</span><span class="method post">POST</span>/api/pings</div><button type="button" data-try-path="/api/pings" data-try-target="out-pings">Try GET</button></div>
+      <p class="desc">Anonymous edge-geolocated visitor pings (coarse city, country, 1-decimal coords — zero PII).</p>
       <pre id="out-pings"></pre>
     </div>
     <div class="card">
       <div class="head"><div class="route"><span class="method post">POST</span>/api/ask</div></div>
-      <p class="desc">Grounded recruiter Q&amp;A powered by Cloudflare Workers AI (LLaMA 3.3 70B FP8 Fast). Send JSON <code>{"question":"..."}</code>.</p>
+      <p class="desc">Grounded recruiter Q&amp;A powered by Cloudflare Workers AI (LLaMA 3.3 70B FP8 Fast) with D1 prompt caching &amp; daily budget protection. Send JSON <code>{"question":"..."}</code>.</p>
     </div>
     <div class="card">
       <div class="head"><div class="route"><span class="method post">POST</span>/api/contact</div></div>
-      <p class="desc">First-party contact endpoint with honeypot + hashed-IP rate limiting, persisted in Cloudflare D1 with optional Discord, Telegram, and Resend alerts.</p>
+      <p class="desc">First-party contact endpoint with atomic hashed-IP rate limiting, persisted in Cloudflare D1 with optional Discord, Telegram, and Resend alerts.</p>
     </div>
   </main>
-  <script>
-    async function tryGet(path, id) {
-      const el = document.getElementById(id);
-      el.classList.add('open');
-      el.textContent = 'Fetching ' + path + '...';
-      try {
-        const t0 = performance.now();
-        const r = await fetch(path);
-        const data = await r.json();
-        const ms = Math.round(performance.now() - t0);
-        el.textContent = '// HTTP ' + r.status + ' (' + ms + 'ms)\\n' + JSON.stringify(data, null, 2);
-      } catch (e) {
-        el.textContent = 'Request failed: ' + e;
-      }
-    }
-  </script>
+  <script>${DOCS_INLINE_SCRIPT}</script>
 </body>
 </html>`;
 }

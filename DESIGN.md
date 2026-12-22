@@ -13,18 +13,20 @@ colors:
   light-muted: "#595346"
   light-subtle: "#665c4c"
   light-line: "#c7b9a3"
+  light-line-control: "#857865"
   light-accent: "#426015"
   light-accent-soft: "#e0e8c9"
   light-positive: "#446023"
   light-positive-soft: "#e2e6cf"
   light-error: "#a52920"
-  light-sand: "#8a6943"
+  light-sand: "#785937"
   dark-surface: "#20201b"
   dark-surface-alt: "#2b2a23"
   dark-ink: "#eee5d5"
-  dark-muted: "#bfb39e"
-  dark-subtle: "#b3a58e"
+  dark-muted: "#c9beab"
+  dark-subtle: "#bdb09a"
   dark-line: "#444236"
+  dark-line-control: "#787563"
   dark-accent-soft: "#303a23"
   dark-positive: "#c4d5a6"
   dark-positive-soft: "#2d3425"
@@ -118,11 +120,11 @@ The interface uses tonal layers, restrained borders, expressive display type, an
 
 **Key Characteristics:**
 
-- Ink and sand surfaces with lime actions and a subtle 2.5% SVG noise film-grain overlay for analog warmth.
-- Bricolage Grotesque display, Manrope reading/navigation type, and a monospace (`--mono`) engineering accent voice for hops, dates, telemetry, and console output.
-- Tactile Live Hero Engineering Workbench (Dynamic Island live telemetry pill + 3-tab embedded Terminal, Edge Trace SVG topology with live probing, and TUI Live Pulse) with shared pause controls.
-- Animated SVG architecture blueprints, browser-framed project previews, a `⌘K` Engineering Console, and a Live Edge Telemetry & Spatial Visitor Blueprint band.
-- Adaptive layouts and a still reduced-motion composition.
+- Ink and sand surfaces with electric-lime actions and WCAG 2.2 AA contrast tokens (`--sand`, `--line-control` ≥ 3:1 boundaries).
+- Bricolage Grotesque display, Manrope reading/navigation type (with metric-matched local fallbacks), and a monospace (`--mono`) engineering accent voice for hops, dates, telemetry, and console output.
+- Tactile Live Hero Engineering Workbench (Dynamic Island live telemetry pill + 3-tab embedded Terminal, Edge Trace SVG topology with live probing, and TUI Live Pulse) built with zero external animation library overhead.
+- Animated SVG architecture blueprints, browser-framed project previews, a lazy-loaded `⌘K` Engineering Console with focus trapping, and a Live Edge Telemetry & Spatial Visitor Blueprint band.
+- Mobile-first touch ergonomics (`>= 44px` coarse-pointer targets, `16px` mobile inputs, adaptive mobile Workbench panels) and finite `<5s` automatic animations honoring `prefers-reduced-motion`.
 
 ## Colors
 
@@ -185,7 +187,7 @@ Controls have gently rounded corners; tags are tighter, supporting cards use 12p
 
 **Navigation.** The fixed shell is 64px high with a soft top scrim, the Thimira wordmark, section links, résumé chooser, `⌘K` console trigger, shared motion control, and theme control. It starts on the page fill with a transparent border and gains a surface fill, visible divider, and subtle shadow after 32px of scrolling; those surface changes take 220ms. Current links use the accent and a shared-layout Motion indicator with a 0.5s spring and 0.1 bounce; keyboard navigation changes it immediately. No content link remains current at Home. Below 768px a button exposes the vertical menu; Escape closes it and returns focus. Below 541px résumé access moves into that menu.
 
-**Hero Engineering Workbench and motion.** The hero visual is a 3-tab interactive workstation (`HeroWorkbench.jsx`) topped with an obsidian Dynamic Island–style live telemetry pill showing real `api.thimira.tech` PoP/D1 latency, Sri Lanka time, global D1 coffee counter, theme lighting toggle, and `⌘K` console expand. Fine-pointer depth uses Motion springs (mass 1, stiffness 120, damping 22) bounded to ±2.25° X and ±3° Y rotation and automatically settles to rest while typing inside the embedded terminal. Edge Trace renders an interactive SVG topology with continuous directional packet streams (`2.4s` linear) that accelerate (`0.55s`) during live `/api/health` probes. All ambient motion suspends when paused, offscreen, in hidden tabs, or under `prefers-reduced-motion`.
+**Hero Engineering Workbench and motion.** The hero visual is a 3-tab interactive workstation (`HeroWorkbench.jsx`) topped with an obsidian Dynamic Island–style live telemetry pill showing real `api.thimira.tech` PoP/D1 latency, Sri Lanka time, global D1 coffee counter, theme lighting toggle, and `⌘K` console expand. Fine-pointer depth uses rAF-throttled CSS custom properties (`--rx`, `--ry`) bounded to ±2° X and ±2.6° Y rotation and automatically settles to rest while typing inside the embedded terminal. Edge Trace renders an interactive SVG topology with finite (<5s) directional packet streams on arrival that replay on hover and accelerate (`0.55s`) during live `/api/health` probes. All ambient motion suspends offscreen, in hidden tabs, or under `prefers-reduced-motion`.
 
 Sparse edge pixels move only 10px vertically over 24s and 18s; accent signals breathe over 16s. Outlined stars and diamonds fade between 0.08 and 0.16 opacity over 18s beside a quiet stepped trail. The near pixel layer is hidden on small phones. Hero and navigation controls share one pause state for workspace and background. Both suspend in hidden tabs and under reduced motion; the workspace also suspends offscreen. Pausing or reduced motion resets pointer depth to rest.
 

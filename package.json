@@ -5,7 +5,6 @@
   "dependencies": {
     "@vercel/analytics": "^2.0.1",
     "lucide-react": "^0.284.0",
-    "motion": "^14.10.1",
     "react": "^18.2.0",
     "react-dom": "^18.2.0"
   },
@@ -14,21 +13,15 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:watch": "vitest",
-    "predeploy": "npm run build",
-    "deploy": "gh-pages -d build"
+    "test:watch": "vitest"
   },
   "engines": {
     "node": ">=22.22.2"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^6.2.1",
-    "autoprefixer": "^10.4.21",
-    "gh-pages": "^6.3.0",
     "jsdom": "^31.0.0",
-    "postcss": "^8.5.6",
-    "tailwindcss": "^3.4.17",
-    "vite": "^8.3.6",
+    "vite": "^8.4.5",
     "vitest": "^5.1.0"
   }
 }

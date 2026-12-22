@@ -1,5 +1,7 @@
 import React from 'react';
 import { ArrowUpRight, FileText, Sparkles } from 'lucide-react';
+import { API_HOST } from '../services/portfolioApi';
+import { toSafeHref } from '../utils/safeHref';
 
 export default function ConsoleOutput({ entries, onJump, health }) {
   return (
@@ -9,8 +11,8 @@ export default function ConsoleOutput({ entries, onJump, health }) {
           const colo = health?.edge?.colo || 'EDGE';
           const dbMs = health?.database?.latencyMs;
           const edgeLine = health?.ok
-            ? `api.thimira.tech · 200 OK [${colo}${dbMs != null ? ` · D1 ${dbMs}ms` : ''}]`
-            : 'api.thimira.tech · Cloudflare Workers + D1 + Workers AI';
+            ? `${API_HOST} · 200 OK [${colo}${dbMs != null ? ` · D1 ${dbMs}ms` : ''}]`
+            : `${API_HOST} · Cloudflare Workers + D1 + Workers AI`;
 
           return (
             <div key={entry.id} className="console-block console-boot-card">
@@ -21,15 +23,19 @@ export default function ConsoleOutput({ entries, onJump, health }) {
               <dl className="console-kv console-boot-kv mono-meta">
                 <div>
                   <dt>focus</dt>
-                  <dd>.NET 10 · Go · Rust · AWS · Distributed Systems · AI</dd>
+                  <dd>.NET 10 · Go · Rust · AWS Lightsail · Distributed Systems · AI</dd>
                 </div>
                 <div>
                   <dt>edge</dt>
                   <dd className="console-boot-edge">{edgeLine}</dd>
                 </div>
                 <div>
+                  <dt>work</dt>
+                  <dd>NearU · Windows Dynamic Island · GridWalk AI · GreenOps · AyurFlow</dd>
+                </div>
+                <div>
                   <dt>ready</dt>
-                  <dd>Try &quot;projects&quot;, &quot;ping&quot;, or &quot;ask &lt;question&gt;&quot; below.</dd>
+                  <dd>Click a chip above or type &quot;projects&quot;, &quot;ping&quot;, or &quot;ask &lt;question&gt;&quot;.</dd>
                 </div>
               </dl>
             </div>
@@ -61,8 +67,8 @@ export default function ConsoleOutput({ entries, onJump, health }) {
         if (entry.kind === 'text') {
           return (
             <div key={entry.id} className="console-block">
-              {entry.lines.map((line) => (
-                <p key={line} className="console-line mono-meta">
+              {entry.lines.map((line, idx) => (
+                <p key={`${entry.id}-l-${idx}`} className="console-line mono-meta">
                   {line}
                 </p>
               ))}
@@ -82,7 +88,7 @@ export default function ConsoleOutput({ entries, onJump, health }) {
                     cite.external ? (
                       <a
                         key={cite.target}
-                        href={cite.target}
+                        href={toSafeHref(cite.target)}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="console-cite-pill mono-meta"
@@ -112,8 +118,8 @@ export default function ConsoleOutput({ entries, onJump, health }) {
             <div key={entry.id} className="console-block">
               <p className="console-heading mono-meta">{entry.heading}</p>
               <dl className="console-kv mono-meta">
-                {entry.items.map(([key, val]) => (
-                  <div key={key}>
+                {entry.items.map(([key, val], idx) => (
+                  <div key={`${key}-${idx}`}>
                     <dt>{key}</dt>
                     <dd>{val}</dd>
                   </div>
@@ -153,7 +159,7 @@ export default function ConsoleOutput({ entries, onJump, health }) {
                 {entry.resumes.map((resume) => (
                   <a
                     key={resume.url}
-                    href={resume.url}
+                    href={toSafeHref(resume.url)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="console-jump-btn"
@@ -173,7 +179,9 @@ export default function ConsoleOutput({ entries, onJump, health }) {
           return (
             <div key={entry.id} className="console-block">
               <p className="console-line mono-meta">
-                Copied {entry.email} to clipboard (or select below).
+                {entry.copied
+                  ? `Copied ${entry.email} to clipboard (or select below).`
+                  : `Direct email: ${entry.email} (clipboard unavailable — select below).`}
               </p>
               <div className="console-action-list">
                 <button

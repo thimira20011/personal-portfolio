@@ -1,7 +1,5 @@
 # Portfolio images
 
-`pixel-workspace.webp` is an original illustration generated with the built-in image-generation tool for the owner's selected pixel developer workspace concept on 2026-11-08. It is decorative artwork, not a photograph of the owner's real desk. The transparent 1536 × 1024 source was resized to 960 × 640 and encoded as WebP at quality 0.88 (86,538 bytes). Alpha is preserved. Its exact generation prompt and timestamp are recorded in `pixel-workspace.webp.json`; the artwork's motion and interactive hotspots are implemented separately in `src/components/PixelWorkspace.jsx` and `src/lively.css`.
-
 `nearu-live.jpg` is a 1440 × 900 capture of the public landing page at https://nearusab.me, taken on 2026-11-08 and saved as a compressed JPEG. It replaces the unrelated media browser image previously assigned to NearU, following the owner's instruction to use the live demo.
 
 `windows-dynamic-island.webp` is a 1920 × 896 WebP conversion of `docs/screenshots/hero-home-dark.png` from the owner's `thimira20011/windows-dynamic-island` repository, added on 2026-12-22. It shows the real Windows Dynamic Island desktop pill and Settings Home view in dark mode. Responsive WebP variants (`320`, `640`, `960` px wide) live in `public/images/responsive/`.

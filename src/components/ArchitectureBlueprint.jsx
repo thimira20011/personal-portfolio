@@ -1,15 +1,23 @@
-import React, { useState } from 'react';
-import { ArrowUpRight, Network } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { ChevronRight, Network } from 'lucide-react';
 
-const NODE_X = [56, 178, 302, 424];
 const TRACK_Y = 44;
+
+function computeNodePositions(count) {
+  if (count <= 1) return [240];
+  const start = 56;
+  const end = 424;
+  const step = (end - start) / (count - 1);
+  return Array.from({ length: count }, (_, idx) => Math.round(start + idx * step));
+}
 
 export default function ArchitectureBlueprint({ story, projectId, paused = false }) {
   const [activeStep, setActiveStep] = useState(0);
   const detailId = `architecture-detail-${projectId}`;
   const total = story.flow.length;
+  const nodeX = useMemo(() => computeNodePositions(total), [total]);
   const activeRatio = (activeStep + 1) / total;
-  const activeSpanEnd = NODE_X[Math.min(activeStep, NODE_X.length - 1)];
+  const activeSpanEnd = nodeX[Math.min(activeStep, nodeX.length - 1)];
 
   return (
     <figure className="architecture" data-paused={paused}>
@@ -35,9 +43,9 @@ export default function ArchitectureBlueprint({ story, projectId, paused = false
 
           {/* Base dashed blueprint rail */}
           <line
-            x1={NODE_X[0]}
+            x1={nodeX[0]}
             y1={TRACK_Y}
-            x2={NODE_X[NODE_X.length - 1]}
+            x2={nodeX[nodeX.length - 1]}
             y2={TRACK_Y}
             className="blueprint-rail-base"
           />
@@ -45,7 +53,7 @@ export default function ArchitectureBlueprint({ story, projectId, paused = false
           {/* Lit completed rail */}
           {activeStep > 0 && (
             <line
-              x1={NODE_X[0]}
+              x1={nodeX[0]}
               y1={TRACK_Y}
               x2={activeSpanEnd}
               y2={TRACK_Y}
@@ -56,7 +64,7 @@ export default function ArchitectureBlueprint({ story, projectId, paused = false
           {/* Animated data packet flow across active segment */}
           {activeStep > 0 && (
             <line
-              x1={NODE_X[0]}
+              x1={nodeX[0]}
               y1={TRACK_Y}
               x2={activeSpanEnd}
               y2={TRACK_Y}
@@ -66,7 +74,7 @@ export default function ArchitectureBlueprint({ story, projectId, paused = false
 
           {/* Schematic step nodes */}
           {story.flow.map((step, index) => {
-            const x = NODE_X[index] ?? 56 + index * 122;
+            const x = nodeX[index];
             const isComplete = index <= activeStep;
             const isActive = index === activeStep;
             return (
@@ -98,16 +106,15 @@ export default function ArchitectureBlueprint({ story, projectId, paused = false
               onClick={() => setActiveStep(index)}
             >
               <span className="architecture-step-number mono-meta">
-                {String(index + 1).padStart(2, '0')}
-                <ArrowUpRight size={13} aria-hidden="true" />
+                <span>0{index + 1}</span>
+                <ChevronRight size={13} aria-hidden="true" />
               </span>
-              {step}
+              <strong>{step}</strong>
             </button>
           </li>
         ))}
       </ol>
-
-      <p id={detailId} className="architecture-detail" role="status">
+      <p id={detailId} className="architecture-detail" role="status" aria-live="polite">
         <strong>{story.flow[activeStep]}</strong>
         {story.flowDetails[activeStep]}
       </p>
